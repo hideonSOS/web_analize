@@ -14,6 +14,16 @@
       {% if r.stale or r.fallback %}<span class="ct-sub">{% if r.fallback %}日足待ち{% else %}<b class="ct-stale">株価が古い</b>{% endif %}</span>{% endif %}
     {% else %}<span class="ct-sub">日足なし（更新を押す）</span>{% endif %}
   </div>
+  {% comment %}
+    スマホ用の1行要約（2026-11-28 ユーザー要望: スマホの見やすさ。株アプリの保有一覧にならう）。PC では非表示。
+    スマホでは各玉をこの見出しだけに畳み、タップで開く（contra.js）。損切り/利確に触れた・建値へ上げる時期・期限超過は ⚠
+  {% endcomment %}
+  <div class="ct-msum">
+    {% if r.change is not None %}<b class="ct-msum-pct {% if r.change > 0 %}up{% elif r.change < 0 %}down{% endif %}">{% if r.change > 0 %}+{% endif %}{{ r.change|floatformat:1 }}%</b>{% endif %}
+    <span class="ct-msum-days {{ r.time.state }}">{{ r.days }}日</span>
+    {% if r.touched_stop or r.touched_target or r.time.state == 'over' or r.be.state == 'reached' %}<span class="ct-msum-alert" title="要確認">⚠</span>{% endif %}
+    <span class="ct-msum-chev">▾</span>
+  </div>
 </div>
 <div class="ct-range">
   {% if r.be and r.be.state == 'moved' %}

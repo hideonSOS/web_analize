@@ -606,3 +606,66 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
 .ct-pos-name > b{ font-size:20px; color:#facc15; letter-spacing:.5px; }
 .ct-pos-sname{ font-size:17px; font-weight:700; color:#fde047; }
 @media (max-width:600px){ .ct-pos-name > b{ font-size:18px; } .ct-pos-sname{ font-size:15px; } }
+
+/* ---- スマホの見た目の改善（2026-11-28 ユーザー要望）----
+   本番で横幅が 375→481px にはみ出し、右上のメニュー（≡）が画面外に押し出されていた。原因は改行しない文字列:
+   凡例のフィボ（下落波 243.37(10/6)→124.50(11/20)…）・フィボのアンカー設定の選択肢・チャート右端の「期限20日 → ここから超過」 */
+@media (max-width:600px){
+  .ct{ overflow-x:clip; }                                   /* 保険: 何かがはみ出してもページを横に広げない */
+  .cv-legend span.fib{ white-space:normal; font-size:13px; }
+  .cv-legend span.fib b{ font-size:14px; }
+  .ct-fib-dirs{ display:flex; flex-direction:column; gap:6px; width:100%; }
+  .ct-fib-form label{ white-space:normal; }
+  .ct-fib-form input[type=number]{ width:100%; max-width:160px; }
+  .cd-over-label{ transform:translateX(calc(-100% - 12px)); font-size:9px; }   /* 赤い縦線の左側に置く */
+  /* チャート内のラベルは小さく（線同士が近いと重なる） */
+  .cv-rule-lab, .cv-fib-lab, .cv-fib-off{ font-size:9px; }
+  .cv-rule-lab{ left:16px; }                                /* 左端の ▲（購入日）・▼ と重ならないよう少し右へ */
+  /* 成績の円グラフを小さく */
+  .ct-donut{ width:150px; height:150px; }
+}
+/* スマホは日付の目盛りが重なる（11/1011/12）ので1つおきに（最後の日付は残す） */
+@media (max-width:600px){ .cv-dates span:nth-child(even):not(:last-child){ display:none; } .cv-dates span{ font-size:10px; } }
+
+/* ---- スマホの見た目（2026-11-28 ユーザー要望「出来のよいスマホサイトにならって、グラフ等を見やすく」）----
+   株アプリ（Robinhood・moomoo・TradingView のスマホ版）にならう: ①保有は1行要約の一覧＋タップで詳細
+   ②チャートはカードの端から端まで ③価格の線のラベルは色付きの札 ④成績は円グラフと数字を横並び。PC は変えない */
+.ct-msum{ display:none; }
+@media (max-width:600px){
+  .dy.ct{ padding-left:8px; padding-right:8px; }
+  .ct-card{ padding:12px 10px; border-radius:14px; }
+  .ct-pos{ padding:12px 10px; border-radius:12px; }
+  /* ① 1行要約 */
+  .ct-pos-top{ display:grid; grid-template-columns:1fr auto; align-items:start; gap:4px 8px; }
+  .ct-pos-top .ct-pos-now{ grid-column:1; }
+  .ct-msum{ display:flex; grid-column:2; grid-row:1 / span 2; flex-direction:column; align-items:flex-end; gap:4px; }
+  .ct-msum-pct{ font-size:17px; padding:4px 10px; border-radius:8px; background:#1f2937; color:#e5e7eb; font-variant-numeric:tabular-nums; }
+  .ct-msum-pct.up{ background:rgba(34,197,94,.2); color:#4ade80; }
+  .ct-msum-pct.down{ background:rgba(239,68,68,.2); color:#f87171; }
+  .ct-msum-days{ font-size:12px; color:#9ca3af; }
+  .ct-msum-days.warn{ color:#fcd34d; } .ct-msum-days.over{ color:#f87171; font-weight:700; }
+  .ct-msum-alert{ font-size:14px; color:#fbbf24; }
+  .ct-msum-chev{ font-size:12px; color:#6b7280; transition:transform .2s; display:none; }
+  .ct-pos.m-fold .ct-msum-chev{ display:block; }
+  .ct-pos.m-fold.m-open .ct-msum-chev{ transform:rotate(180deg); }
+  .ct-pos.m-fold > .ct-pos-top{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .ct-pos.m-fold:not(.m-open) > :not(.ct-pos-top){ display:none !important; }
+  .ct-pos.m-fold:not(.m-open){ padding-bottom:10px; }
+  /* ② チャートはカードの端から端まで（左の枠線を消し、価格はラベルで読む） */
+  .ct-range > .ct-cdl{ margin-left:-10px; margin-right:-10px; border-left:none; height:260px; }
+  .ct-range > .ct-track-wrap{ margin:0 -2px; }
+  /* ③ ルール線のラベルは色付きの札（TradingView の価格タグ） */
+  .cv-rule-lab{ left:4px; padding:1px 5px; border-radius:4px; font-weight:700; text-shadow:none; color:#0b1220 !important; font-size:10px; }
+  .cv-rule-lab.target{ background:#4ade80; }
+  .cv-rule-lab.stop{ background:#f87171; }
+  .cv-rule-lab.entry{ background:#cbd5e1; }
+  .cv-pt.entry, .cv-pt.peak{ z-index:4; }
+  .cv-fib-lab{ right:6px; opacity:.9; }
+  .cv-dates{ padding:0 10px; box-sizing:border-box; }
+  /* ④ 成績: 円グラフと勝率を横並び */
+  .ct-result{ flex-wrap:nowrap; gap:12px; align-items:center; }
+  .ct-donut{ width:120px; height:120px; flex:0 0 120px; }
+  .ct-result-text{ font-size:13px; min-width:0; }
+  .ct-result-rate b{ font-size:24px; }
+  .ct-hero > div{ padding:10px 12px; }
+}

@@ -350,3 +350,27 @@ document.querySelectorAll('.rv-scroll.has-pre').forEach((el) => {
   reach.value = ''; cur.value = '';
   render();
 })();
+
+/* スマホの保有一覧（2026-11-28）: 各玉を見出し＋1行要約（騰落%・日数・⚠）に畳み、見出しのタップで開閉。
+   株アプリの保有一覧にならう。PC（601px〜）では何もしない。⚠ のある玉（触れた・建値へ・期限超過）は最初から開く */
+(() => {
+  const mq = window.matchMedia('(max-width:600px)');
+  const cards = [...document.querySelectorAll('.ct-pos')].filter((c) => c.querySelector(':scope > .ct-pos-top .ct-msum'));
+  if (!cards.length) return;
+  function apply() {
+    cards.forEach((c) => {
+      if (mq.matches) {
+        if (!c.classList.contains('m-fold')) {
+          c.classList.add('m-fold');
+          c.classList.toggle('m-open', !!c.querySelector('.ct-msum-alert'));
+        }
+      } else c.classList.remove('m-fold', 'm-open');
+    });
+  }
+  cards.forEach((c) => c.querySelector(':scope > .ct-pos-top').addEventListener('click', (e) => {
+    if (!c.classList.contains('m-fold') || e.target.closest('a, button, input, form')) return;
+    c.classList.toggle('m-open');
+  }));
+  apply();
+  mq.addEventListener('change', apply);
+})();
