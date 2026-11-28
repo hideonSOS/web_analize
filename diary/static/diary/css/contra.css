@@ -669,3 +669,14 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
   .ct-result-rate b{ font-size:24px; }
   .ct-hero > div{ padding:10px 12px; }
 }
+/* 1行要約の詰め（2026-11-28）: 銘柄名は1行で省略、建て日などは2行目に小さく。右は騰落%の札の下に「日数 ⚠ ▾」 */
+@media (max-width:600px){
+  .ct-pos-name{ min-width:0; }
+  .ct-pos-sname{ display:inline-block; max-width:9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
+  .ct-pos-name > .ct-sub{ display:block; font-size:11px; margin-top:2px; }
+  .ct-pos-name > .ct-sub .ct-days{ font-size:12px; }
+  .ct-msum{ flex-direction:row; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 6px; max-width:96px; }
+  .ct-msum-pct{ flex-basis:100%; text-align:center; box-sizing:border-box; }
+  .ct-msum-chev{ font-size:14px; color:#9ca3af; }
+}
+@media (max-width:600px){ .cv-fib-off{ background:rgba(11,18,32,.85); padding:0 4px; border-radius:3px; } .cv-fib-off.top{ top:auto; bottom:calc(100% + 2px); } }

@@ -36,10 +36,10 @@
     graphic: [
       { type: 'text', left: 'center', top: '38%',
         style: { text: rate == null ? '—' : `${rate}%`, fill: rate == null ? '#6b7280' : (ok ? '#4ade80' : '#f87171'),
-                 fontSize: 30, fontWeight: 700, textAlign: 'center' } },
+                 fontSize: dom.clientWidth < 160 ? 22 : 30, fontWeight: 700, textAlign: 'center' } },   // スマホは円が小さい（2026-11-28）
       { type: 'text', left: 'center', top: '60%',
         // 勝率はルール決済（利確・損切り）だけ。早期利確しか無いときはその旨を出す
-        style: { text: n ? `${d.wins}勝 ${d.losses}敗` : (d.early ? `早期利確 ${d.early}件のみ` : 'まだ決済なし'), fill: '#9ca3af', fontSize: 12, textAlign: 'center' } },
+        style: { text: n ? `${d.wins}勝 ${d.losses}敗` : (d.early ? `早期利確 ${d.early}件のみ` : 'まだ決済なし'), fill: '#9ca3af', fontSize: dom.clientWidth < 160 ? 10 : 12, textAlign: 'center' } },
     ],
   });
   window.addEventListener('resize', () => c.resize());
@@ -352,7 +352,8 @@ document.querySelectorAll('.rv-scroll.has-pre').forEach((el) => {
 })();
 
 /* スマホの保有一覧（2026-11-28）: 各玉を見出し＋1行要約（騰落%・日数・⚠）に畳み、見出しのタップで開閉。
-   株アプリの保有一覧にならう。PC（601px〜）では何もしない。⚠ のある玉（触れた・建値へ・期限超過）は最初から開く */
+   株アプリの保有一覧にならう。PC（601px〜）では何もしない。最初は全部畳む（⚠ は要約に出る。
+   ⚠ の玉だけ開く案は、保有6件が全部 ⚠ で畳む意味が無くなったのでやめた） */
 (() => {
   const mq = window.matchMedia('(max-width:600px)');
   const cards = [...document.querySelectorAll('.ct-pos')].filter((c) => c.querySelector(':scope > .ct-pos-top .ct-msum'));
@@ -362,7 +363,7 @@ document.querySelectorAll('.rv-scroll.has-pre').forEach((el) => {
       if (mq.matches) {
         if (!c.classList.contains('m-fold')) {
           c.classList.add('m-fold');
-          c.classList.toggle('m-open', !!c.querySelector('.ct-msum-alert'));
+          c.classList.remove('m-open');
         }
       } else c.classList.remove('m-fold', 'm-open');
     });
@@ -373,4 +374,25 @@ document.querySelectorAll('.rv-scroll.has-pre').forEach((el) => {
   }));
   apply();
   mq.addEventListener('change', apply);
+})();
+
+/* チャートの左の価格タグ（利確・建値・損切り）が近い線どうしで重ならないよう、上から順に最低 16px 空ける（2026-11-28・スマホで目立った）。
+   タグの位置だけずらす（線そのものは動かさない） */
+(() => {
+  function spread(box) {
+    const tags = [...box.querySelectorAll('.cv-rule-lab')];
+    if (tags.length < 2) return;
+    tags.forEach((t) => { t.style.marginTop = ''; });
+    const items = tags.map((t) => ({ t, y: t.getBoundingClientRect().top })).sort((a, b) => a.y - b.y);
+    let last = -Infinity;
+    items.forEach((it) => {
+      const want = Math.max(it.y, last + 16);
+      if (want > it.y) it.t.style.marginTop = (want - it.y) + 'px';
+      last = want;
+    });
+  }
+  const run = () => document.querySelectorAll('.ct-cdl').forEach((b) => { if (b.offsetParent) spread(b); });
+  run();
+  window.addEventListener('resize', run);
+  document.addEventListener('click', (e) => { if (e.target.closest('.ct-pos-top')) setTimeout(run, 50); });
 })();
