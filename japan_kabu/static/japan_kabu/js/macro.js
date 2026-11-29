@@ -41,13 +41,13 @@
     const c = echarts.init(dom);
     c.setOption({
       backgroundColor: 'transparent',
-      grid: { left: 48, right: 16, top: 30, bottom: 56 },
+      grid: { left: 8, right: 16, top: 30, bottom: 56, containLabel: true },  // 目盛りの文字幅に合わせる（スマホで「50000円」等が切れないように・2026-11-30）
       tooltip: {
         trigger: 'axis',
         backgroundColor: '#111827', borderColor: '#374151',
         textStyle: { color: '#e5e7eb', fontSize: 12 },
         // 単位はスペック側で指定（省略時 %）。ドル円は '円'、標準化系列は ''（2026-09-08）
-        valueFormatter: (v) => (v == null ? '-' : v.toFixed(unit === '円' ? 2 : unit === '' ? 2 : 1) + unit),
+        valueFormatter: (v) => (v == null ? '-' : v.toFixed(['円', '', '兆円', '倍'].includes(unit) ? 2 : 1) + unit),
       },
       legend: { textStyle: { color: '#cbd5e1' }, top: 0 },
       xAxis: { type: 'category', data: labels, axisLabel: AXIS,

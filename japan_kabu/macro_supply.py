@@ -12,7 +12,8 @@ from django.db.models import Sum
 
 from .models import IndexPrice, MarginBalance, Stock
 
-OKU = 100_000_000   # 億円
+OKU = 100_000_000   # 億円（チップの表示）
+CHO = 1_000_000_000_000   # 兆円（グラフ。億円だと目盛りが「10000億円」と長くスマホで窮屈）
 
 
 def _jp_codes():
@@ -72,13 +73,13 @@ def build():
          'series': [{'name': '貸借倍率', 'color': '#a78bfa',
                      'data': [[label(r), r['ratio']] for r in rows if r['ratio'] is not None]}],
          'zoom_all': True},
-        {'el': 'sd-bal', 'title': '融資残・貸株残（市場全体・億円）', 'unit': '億円',
+        {'el': 'sd-bal', 'title': '融資残・貸株残（市場全体・兆円）', 'unit': '兆円',
          'desc': '赤＝買い方（信用買いの残り）、青＝売り方（空売りの元の借り株）。',
          'series': [
              {'name': '融資残（買い）', 'color': '#f87171',
-              'data': [[label(r), round(r['loan'] / OKU, 1)] for r in rows]},
+              'data': [[label(r), round(r['loan'] / CHO, 3)] for r in rows]},
              {'name': '貸株残（売り）', 'color': '#60a5fa',
-              'data': [[label(r), round(r['lend'] / OKU, 1)] for r in rows]},
+              'data': [[label(r), round(r['lend'] / CHO, 3)] for r in rows]},
          ], 'zoom_all': True},
     ]
     if n225:
