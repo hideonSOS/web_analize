@@ -153,8 +153,13 @@
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="{% static 'japan_kabu/js/macro.js' %}?v={% now 'U' %}"></script>
   {% else %}
+  {% if is_supply %}
+  <p class="mc-meta">市場全体の信用需給（日証金の貸借取引残高・個別株のみ・金額ベース）<br>
+  <span class="mac-src">出所: 日本証券金融（日次）。毎晩の定期バッチで蓄積{% if since %}（{{ since|date:"Y/n/j" }}から{{ n_days }}日分）{% endif %}。過去分は取得できないため、蓄積開始日からグラフが伸びる</span></p>
+  {% else %}
   <p class="mc-meta">CPI（消費者物価）と失業率の長期時系列と「基準値」の読み方<br>
   <span class="mac-src">出所: {% if is_us %}FRED（セントルイス連銀）{% else %}総務省統計局（DBnomics経由）・FRED{% endif %}・月次。毎朝の定期バッチで自動更新</span></p>
+  {% endif %}
 
   {% if has_data %}
 
@@ -185,7 +190,26 @@
   {% endfor %}
 
   {# ---- 学習コンテンツ（日米で基準値・制度が違うため別建て） ---- #}
-  {% if is_us %}
+  {% if is_supply %}
+  <section class="mac-sec mac-learn">
+    <h2>需給の読み方</h2>
+    <p class="mac-desc">
+      <b>貸借倍率</b>＝融資残（信用買いの残り）÷貸株残（空売りの元の借り株）。
+      信用で買った人はいずれ売り、空売りした人はいずれ買い戻す。残高は「将来の反対売買の予約」と考える。
+    </p>
+    <table class="mac-table">
+      <tr><th>株価</th><th>需給の動き</th><th>読み方</th></tr>
+      <tr><td>上昇</td><td>貸株残↑（倍率↓）</td><td>売り方が損を抱えながら積み上がる＝<b>踏み上げの燃料</b>。買い戻しが連鎖すると上昇が加速しやすい</td></tr>
+      <tr><td>上昇</td><td>貸株残がピークから↓</td><td>買い戻しが始まった＝踏み上げ進行中（燃料を消費中）</td></tr>
+      <tr><td>下落</td><td>融資残↑（倍率↑）</td><td>ナンピン買いが積み上がる＝<b>戻り売り予備軍</b>。上値が重くなる（制度信用は6か月で決済期限）</td></tr>
+      <tr><td>下落</td><td>融資残↓</td><td>投げ売り・追証で整理が進む＝しこりが軽くなる（底入れの条件の1つ）</td></tr>
+    </table>
+    <p class="mac-desc mac-src">
+      ⚠ これは日証金経由の制度信用分のみ。東証が週次で出す信用残（一般信用を含む全体）とは数字が一致しない。
+      倍率の絶対水準より「自分の蓄積の中での変化」を見る（上のチップは直近最大20日の平均と比較）。
+    </p>
+  </section>
+  {% elif is_us %}
   <section class="mac-sec mac-learn">
     <h2>基準値の読み方（米国）</h2>
 
@@ -308,7 +332,7 @@
   {% else %}
   <div class="mc-empty">
     <p>データが未取得です。以下のコマンドで取得してください。</p>
-    <pre>python manage.py update_macro</pre>
+    <pre>{% if is_supply %}python manage.py fetch_taisyaku{% else %}python manage.py update_macro{% endif %}</pre>
   </div>
   {% endif %}
   {% endif %}{# is_special #}

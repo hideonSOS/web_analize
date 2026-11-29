@@ -1638,3 +1638,7 @@ CSSが `box-sizing: border-box` + `border:1px` のため、**`height` には bor
 - 表示: カルテ詳細の「需給」セクション（key=`margin`、日本株のみ）。融資残・貸株残の棒＋株価、貸借倍率＋融資回転日数
 - 東証の週次信用残とは定義が違う（日証金経由の制度信用分のみ）。詳細メモは `docs/DATA_SOURCE_TAISYAKU.md`
 - 既存カルテでは新セクションが末尾に出る（resolve_section_order の仕様）。ドラッグで移動可
+- 2026-11-30: **市場全体の需給**をマクロ指標ページの「需給」タブ（`/japan_kabu/macro/?country=SD`）に追加。
+  集計は `japan_kabu/macro_supply.py`。個別株のみ（Stock の日本株＝普通株式。日経レバ等のETFは桁違いに大きく
+  市場全体の数字を歪めるため除外）、株数ではなく金額（`loan_amt`/`lend_amt`）で合算。
+  チップの状態判定は絶対水準を持たず、自分の蓄積の直近最大20日平均との乖離（±10%）で出す

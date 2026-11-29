@@ -27,6 +27,8 @@ COLS = {
     '貸株残高株数': 'lend_bal',
     '融資・残高回転日数': 'loan_days',
     '貸株・残高回転日数': 'lend_days',
+    '融資残高金額': 'loan_amt',
+    '貸株残高金額': 'lend_amt',
 }
 FLOAT_FIELDS = {'loan_days', 'lend_days'}
 

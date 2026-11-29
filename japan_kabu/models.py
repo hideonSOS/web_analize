@@ -215,6 +215,9 @@ class MarginBalance(models.Model):
     lend_bal = models.BigIntegerField(null=True)                  # 貸株残高株数
     loan_days = models.FloatField(null=True)                      # 融資・残高回転日数（買いのしこり）
     lend_days = models.FloatField(null=True)                      # 貸株・残高回転日数（売りのしこり）
+    # 金額（円）。市場全体の集計は株数だと銘柄間で比べられないため金額で足す（2026-11-30）
+    loan_amt = models.BigIntegerField(null=True)                  # 融資残高金額
+    lend_amt = models.BigIntegerField(null=True)                  # 貸株残高金額
 
     class Meta:
         constraints = [

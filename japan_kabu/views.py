@@ -414,7 +414,7 @@ def _macro_sahm(un_rows):
 # マクロページ専用（株ではないので「〜株」表記にしない）。
 # 'SP'（特殊）は 2026-09-08 追加。ユーザー独自の分析機能を置くタブで、右端に固定。
 # 中身はまだ雛形（「特殊」と表示するだけ）。国別のデータ・チップ・チャートは使わない
-MACRO_COUNTRIES = [('US', '米国'), ('JP', '日本'), ('SP', '特殊')]
+MACRO_COUNTRIES = [('US', '米国'), ('JP', '日本'), ('SD', '需給'), ('SP', '特殊')]
 
 
 def _macro_extend(monthly, daily):
@@ -527,6 +527,14 @@ def macro(request):
     """
     country = request.GET.get('country')
     country = country if country in dict(MACRO_COUNTRIES) else 'US'
+    if country == 'SD':
+        # 需給タブ: 日証金の貸借取引残高を市場全体で集計（japan_kabu/macro_supply.py・2026-11-30）
+        from . import macro_supply
+        sd = macro_supply.build()
+        return render(request, 'japan_kabu/macro.html', {
+            **sd, 'country': country, 'countries': MACRO_COUNTRIES,
+            'is_us': False, 'is_special': False, 'is_supply': True,
+        })
     if country == 'SP':
         # 特殊タブ: 複数系列を標準化して重ね、相関を見る（japan_kabu/macro_special.py）
         from . import macro_special
