@@ -311,6 +311,34 @@
           <button type="submit" class="kt-btn-sub">{% if price %}株価を更新する{% else %}株価を取得する{% endif %}（サーバーで update_daily_prices を実行・数秒）</button>
         </form>
 
+        {% elif key == 'margin' %}
+        <h2 class="kt-h2">需給（日証金・貸借取引残高）</h2>
+        {% if not margin_chart %}
+        <p class="kt-note">日本株のみ表示します。</p>
+        {% elif margin_chart.empty %}
+        <p class="kt-note">まだデータがありません。夜バッチ（平日21:10）で毎日蓄積し、翌日からグラフが伸びていきます。</p>
+        {% else %}
+        {% with m=margin_chart.latest %}
+        <table class="kt-price-tbl">
+          <tr><th>{{ m.date }}（{{ m.status }}）</th><th>残高（株）</th><th>前日比</th><th>回転日数</th></tr>
+          <tr><th>融資残（買い方）</th><td>{{ m.loan|floatformat:"0g"|default:"—" }}</td><td>{{ m.loan_chg|stringformat:"+d" }}</td><td>{{ m.loan_days|default_if_none:"—" }}日</td></tr>
+          <tr><th>貸株残（売り方）</th><td>{{ m.lend|floatformat:"0g"|default:"—" }}</td><td>{{ m.lend_chg|stringformat:"+d" }}</td><td>{{ m.lend_days|default_if_none:"—" }}日</td></tr>
+          <tr><th>貸借倍率</th><td colspan="3">{% if m.ratio is not None %}{{ m.ratio }}倍{% else %}—（貸株残ゼロ）{% endif %}</td></tr>
+        </table>
+        {% endwith %}
+        <div class="kt-price-chart-wrap"><div id="kt-margin-chart" class="ec-canvas"></div></div>
+        <div class="kt-price-chart-wrap kt-dd-wrap"><div id="kt-margin-ratio-chart" class="ec-canvas"></div></div>
+        <p class="kt-note kt-price-caveat">
+          上段: 棒＝融資残（赤・買い方）と貸株残（青・売り方）、線＝株価（右軸）。
+          下段: 貸借倍率（融資÷貸株）と融資の残高回転日数（長いほど買いのしこりが重い）。
+          {{ margin_chart.since }} から蓄積（{{ margin_chart.n }}日分）。
+        </p>
+        <p class="kt-note kt-price-caveat">
+          日証金の貸借取引（制度信用のうち日証金経由の分）の残高。東証の週次信用残（一般信用を含む全体）とは定義が違う。
+          株価↓・融資残↑・回転日数↑は買いのしこり（戻り売り予備軍）。株価↑・貸株残↑は踏み上げの燃料。
+        </p>
+        {% endif %}
+
         {% elif key == 'invest' %}
         <h2 class="kt-h2">投資判断</h2>
         <div class="kt-field {% if not karte.invest_note %}kt-empty-field{% endif %}">
@@ -406,6 +434,7 @@
 
 {{ kpi_chart|json_script:"kpi-data" }}
 {{ price_chart|json_script:"price-data" }}
+{{ margin_chart|json_script:"margin-data" }}
 {{ indicator|json_script:"indicator-data" }}
 {{ indicator_defs|json_script:"indicator-defs" }}
 {% endblock %}

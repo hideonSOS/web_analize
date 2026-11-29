@@ -189,3 +189,38 @@ class MacroIndicator(models.Model):
 
     def __str__(self):
         return f"{self.series} {self.date} {self.value}"
+
+
+class MarginBalance(models.Model):
+    """日証金（日本証券金融）の貸借取引残高・日次（全銘柄を毎晩蓄積・2026-11-29）
+
+    出典: https://www.taisyaku.jp/data/zandaka.csv（cp932・1日分のスナップショットで毎日上書き）
+    → **過去分は取れない**ので fetch_taisyaku で毎晩貯める。グラフは蓄積開始日から伸びる。
+
+    設計上の決めごと:
+    - 銘柄は display_code（4桁/英数4桁）で持ち、Stock への FK にしない。
+      ETF・未登録銘柄も含む全行をそのまま保存するため（マスタに無い銘柄で取り込みが落ちない）。
+    - 日付は「申込日」。同じ申込日が速報→確報で再配信されるので (code, date) で上書きする。
+    - これは**貸借取引（制度信用のうち日証金経由の分）**の残高で、東証の週次信用残
+      （一般信用を含む全体）とは定義が違う。週次の信用倍率と数字は一致しない。
+    """
+    code = models.CharField(max_length=12, db_index=True)        # display_code（例 1301 / 130A）
+    date = models.DateField(db_index=True)                        # 申込日
+    status = models.CharField(max_length=4, blank=True)           # 速報 / 確報
+    loan_new = models.BigIntegerField(null=True)                  # 融資新規株数（買い方）
+    loan_repay = models.BigIntegerField(null=True)                # 融資返済株数
+    loan_bal = models.BigIntegerField(null=True)                  # 融資残高株数
+    lend_new = models.BigIntegerField(null=True)                  # 貸株新規株数（売り方）
+    lend_repay = models.BigIntegerField(null=True)                # 貸株返済株数
+    lend_bal = models.BigIntegerField(null=True)                  # 貸株残高株数
+    loan_days = models.FloatField(null=True)                      # 融資・残高回転日数（買いのしこり）
+    lend_days = models.FloatField(null=True)                      # 貸株・残高回転日数（売りのしこり）
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['code', 'date'], name='uniq_marginbalance_code_date'),
+        ]
+        ordering = ['date']
+
+    def __str__(self):
+        return f"{self.code} {self.date} 融資{self.loan_bal} 貸株{self.lend_bal}"

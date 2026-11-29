@@ -17,7 +17,7 @@ DUPONT_ROWS = [
     ('leverage', '⑤財務レバレッジ', '総資産÷自己資本', 'x'),
     ('roe', 'ROE', '純利益÷自己資本（期末）', 'pct'),
 ]
-from japan_kabu.models import DailyPrice, Stock
+from japan_kabu.models import DailyPrice, MarginBalance, Stock
 from japan_kabu.prices import bulk_price_stats, price_stats
 
 from .models import (Executive, KpiEntry, MidTermTarget, ReferenceVideo,
@@ -38,7 +38,7 @@ FIELDS = [f for _, items in SECTIONS for f, _ in items]
 # ここに無いキーは無視、欠けているキーは既定順で末尾に補う（セクション追加に強くする）。
 DEFAULT_SECTION_ORDER = [
     'mgmt', 'business', 'videos', 'screenshots',
-    'price', 'indicators', 'invest', 'competitive', 'kpi', 'targets',
+    'price', 'margin', 'indicators', 'invest', 'competitive', 'kpi', 'targets',
 ]
 # 'indicators' は 2026-09-16 に旧「銘柄別指標」ページを吸収して追加。既存カルテの section_order には
 # 無いキーだが resolve_section_order が既定順で補うので、手直し不要（price の次に出る）
@@ -50,6 +50,34 @@ def resolve_section_order(saved):
     order = [k for k in saved if k in DEFAULT_SECTION_ORDER]
     order += [k for k in DEFAULT_SECTION_ORDER if k not in order]
     return order
+
+
+def margin_chart_data(stock, price_rows):
+    """需給グラフ用データ。蓄積が無ければ {'empty': True}（セクションで案内を出す）"""
+    rows = list(MarginBalance.objects.filter(code=stock.display_code).order_by('date'))
+    if not rows:
+        return {'empty': True}
+    close_by_date = {d: c for d, c in price_rows}
+    last = rows[-1]
+    ratio = lambda r: round(r.loan_bal / r.lend_bal, 2) if r.loan_bal is not None and r.lend_bal else None
+    return {
+        'empty': False,
+        'dates': [r.date.isoformat() for r in rows],
+        'loan': [r.loan_bal for r in rows],          # 融資残（買い方）
+        'lend': [r.lend_bal for r in rows],          # 貸株残（売り方）
+        'ratio': [ratio(r) for r in rows],           # 貸借倍率 = 融資÷貸株
+        'loan_days': [r.loan_days for r in rows],    # 融資残高回転日数（買いのしこり）
+        'close': [close_by_date.get(r.date) for r in rows],
+        'latest': {
+            'date': last.date.isoformat(), 'status': last.status,
+            'loan': last.loan_bal, 'lend': last.lend_bal, 'ratio': ratio(last),
+            'loan_days': last.loan_days, 'lend_days': last.lend_days,
+            'loan_chg': (last.loan_new or 0) - (last.loan_repay or 0),
+            'lend_chg': (last.lend_new or 0) - (last.lend_repay or 0),
+        },
+        'since': rows[0].date.isoformat(),
+        'n': len(rows),
+    }
 
 
 def index(request):
@@ -195,6 +223,10 @@ def detail(request, code):
             dd.append(round((c / peak - 1) * 100, 2))
         price_chart['drawdown'] = dd
 
+    # 需給（日証金の貸借取引残高・日次）。2026-11-29 追加。日本株のみ。
+    # CSVは毎日上書きで過去分が無いため、夜バッチ fetch_taisyaku で蓄積した分だけ描く
+    margin_chart = margin_chart_data(stock, price_rows) if stock.country == 'JP' else None
+
     context = {
         'stock': stock,
         'warrant_common': warrant_common,
@@ -205,6 +237,7 @@ def detail(request, code):
         'section_keys': section_keys,
         'price': price,
         'price_chart': price_chart,
+        'margin_chart': margin_chart,
         'filled': filled,
         'total_fields': len(FIELDS),
         'targets': karte.targets.all(),

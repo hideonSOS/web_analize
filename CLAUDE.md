@@ -1629,3 +1629,12 @@ CSSが `box-sizing: border-box` + `border:1px` のため、**`height` には bor
   ②**保有は1行要約の一覧＋タップで開閉**（`_position.html` の `.ct-msum`＝騰落%の札・日数・⚠・▾。contra.js が 〜600px で `.ct-pos` に `m-fold`、見出しタップで `m-open`）。**最初は全部畳む**（⚠ の玉だけ開く案は保有6件が全部 ⚠ で意味が無かった）。ページ長 14,000→6,300px
   ③チャートはカードの端から端まで・高さ 260px、ルール線のラベルは色付きの札（TradingView の価格タグ）。札が近い線で重なるときは JS で 16px ずつ下へずらす（PC でも効く。線は動かさない）。日付の目盛りは1つおき、画面外のフィボの案内はチャートの上へ
   ④成績は円グラフ（120px・中の文字も縮小）と勝率を横並び
+
+## 需給グラフ（日証金・貸借取引残高）2026-11-29
+
+- データ: `https://www.taisyaku.jp/data/zandaka.csv`（cp932・全銘柄×**1日分**、毎日上書き＝過去分は取れない）
+- 蓄積: `japan_kabu.MarginBalance`（code=display_code × 申込日でユニーク、速報→確報は上書き）。
+  夜バッチ `daily_update.sh` の `fetch_taisyaku` で毎晩取り込む（冪等）。`--file` で手元CSVからも取り込める
+- 表示: カルテ詳細の「需給」セクション（key=`margin`、日本株のみ）。融資残・貸株残の棒＋株価、貸借倍率＋融資回転日数
+- 東証の週次信用残とは定義が違う（日証金経由の制度信用分のみ）。詳細メモは `docs/DATA_SOURCE_TAISYAKU.md`
+- 既存カルテでは新セクションが末尾に出る（resolve_section_order の仕様）。ドラッグで移動可

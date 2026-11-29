@@ -208,3 +208,86 @@
 
   window.addEventListener('resize', () => chart.resize());
 })();
+
+// カルテ詳細: 需給（日証金の貸借取引残高）。2026-11-29 追加
+// 上段: 融資残・貸株残の棒＋株価（右軸）／下段: 貸借倍率＋融資の残高回転日数
+(() => {
+  const el = document.getElementById('margin-data');
+  if (!el) return;
+  const d = JSON.parse(el.textContent);
+  if (!d || d.empty || !d.dates || !d.dates.length) return;
+
+  const tooltip = {
+    trigger: 'axis',
+    backgroundColor: 'rgba(11,18,32,0.95)',
+    borderColor: '#3b82f6',
+    textStyle: { color: '#e5e7eb', fontSize: 12 },
+  };
+  const xAxis = {
+    type: 'category',
+    data: d.dates,
+    axisLabel: { color: '#87cefa', fontSize: 10 },
+    axisLine: { lineStyle: { color: 'rgba(59,130,246,0.3)' } },
+  };
+  const yStyle = {
+    axisLabel: { color: '#87cefa', fontSize: 10 },
+    splitLine: { lineStyle: { color: 'rgba(59,130,246,0.12)' } },
+  };
+  const legend = { top: 0, textStyle: { color: '#cbd5e1', fontSize: 11 } };
+  const charts = [];
+
+  const box1 = document.getElementById('kt-margin-chart');
+  if (box1) {
+    const c = echarts.init(box1, null, { renderer: 'canvas' });
+    c.setOption({
+      backgroundColor: 'transparent',
+      animationDuration: 500,
+      legend,
+      grid: { left: 10, right: 10, top: 30, bottom: 20, containLabel: true },
+      tooltip,
+      xAxis,
+      yAxis: [
+        { type: 'value', name: '株', nameTextStyle: { color: '#87cefa' }, ...yStyle },
+        { type: 'value', scale: true, name: '株価', nameTextStyle: { color: '#87cefa' },
+          axisLabel: { color: '#87cefa', fontSize: 10 }, splitLine: { show: false } },
+      ],
+      series: [
+        { name: '融資残（買い）', type: 'bar', data: d.loan, itemStyle: { color: 'rgba(248,113,113,0.75)' } },
+        { name: '貸株残（売り）', type: 'bar', data: d.lend, itemStyle: { color: 'rgba(96,165,250,0.75)' } },
+        { name: '株価', type: 'line', yAxisIndex: 1, data: d.close, connectNulls: true,
+          showSymbol: d.dates.length < 30, lineStyle: { width: 1.5, color: '#fcd34d' },
+          itemStyle: { color: '#fcd34d' } },
+      ],
+    });
+    charts.push(c);
+  }
+
+  const box2 = document.getElementById('kt-margin-ratio-chart');
+  if (box2) {
+    const c = echarts.init(box2, null, { renderer: 'canvas' });
+    c.setOption({
+      backgroundColor: 'transparent',
+      animationDuration: 500,
+      legend,
+      grid: { left: 10, right: 10, top: 30, bottom: 20, containLabel: true },
+      tooltip,
+      xAxis,
+      yAxis: [
+        { type: 'value', scale: true, name: '倍', nameTextStyle: { color: '#87cefa' }, ...yStyle },
+        { type: 'value', scale: true, name: '日', nameTextStyle: { color: '#87cefa' },
+          axisLabel: { color: '#87cefa', fontSize: 10 }, splitLine: { show: false } },
+      ],
+      series: [
+        { name: '貸借倍率', type: 'line', data: d.ratio, connectNulls: true,
+          showSymbol: d.dates.length < 30, lineStyle: { width: 1.5, color: '#a78bfa' },
+          itemStyle: { color: '#a78bfa' } },
+        { name: '融資回転日数', type: 'line', yAxisIndex: 1, data: d.loan_days, connectNulls: true,
+          showSymbol: d.dates.length < 30, lineStyle: { width: 1.5, color: '#f87171', type: 'dashed' },
+          itemStyle: { color: '#f87171' } },
+      ],
+    });
+    charts.push(c);
+  }
+
+  window.addEventListener('resize', () => charts.forEach((c) => c.resize()));
+})();
