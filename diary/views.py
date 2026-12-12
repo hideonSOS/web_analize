@@ -592,7 +592,7 @@ def print_report(request):
 
 
 def report_pdf(request):
-    """心情ログを PDF ファイルでダウンロードさせる（2026-12-12 ユーザー要望「ボタンで PDF 出力」）。
+    """心情ログを PDF で返す（2026-12-12 ユーザー要望「ボタンで PDF 出力」）。
     中身は print_report と同じ report.build。描画は report_pdf.py（reportlab・IPAex ゴシック埋め込み）"""
     from django.http import HttpResponse
 
@@ -602,7 +602,9 @@ def report_pdf(request):
     name = f'心情ログ_{ctx["strategy_label"]}_{ctx["generated"]:%Y%m%d}.pdf'
     from urllib.parse import quote
     resp = HttpResponse(data, content_type='application/pdf')
-    resp['Content-Disposition'] = f"attachment; filename=\"kokoro_log.pdf\"; filename*=UTF-8''{quote(name)}"
+    # 既定はブラウザ内で開く（プレビュー。ビューアから保存・印刷できる）。?dl=1 でダウンロード（2026-12-12 ユーザー指摘）
+    disp = 'attachment' if request.GET.get('dl') else 'inline'
+    resp['Content-Disposition'] = f"{disp}; filename=\"kokoro_log.pdf\"; filename*=UTF-8''{quote(name)}"
     return resp
 
 

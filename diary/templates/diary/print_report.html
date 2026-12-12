@@ -20,7 +20,7 @@
     <select name="status">{% for k, v in statuses.items %}<option value="{{ k }}"{% if k == status %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
     <button type="submit">表示</button>
   </form>
-  <a class="pr-print" href="{% url 'diary:report_pdf' %}?s={{ strategy }}&amp;status={{ status }}">📄 PDFをダウンロード</a>
+  <a class="pr-print" href="{% url 'diary:report_pdf' %}?s={{ strategy }}&amp;status={{ status }}&amp;dl=1">📄 PDFをダウンロード</a>
   <button type="button" class="pr-print2" onclick="window.print()">🖨 この画面を印刷</button>
   <span class="pr-hint">印刷画面で「送信先: PDFに保存」を選ぶとPDFになります（用紙 A4・縦、「背景のグラフィック」をオンに）</span>
 </div>
