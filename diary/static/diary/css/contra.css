@@ -680,3 +680,6 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
   .ct-msum-chev{ font-size:14px; color:#9ca3af; }
 }
 @media (max-width:600px){ .cv-fib-off{ background:rgba(11,18,32,.85); padding:0 4px; border-radius:3px; } .cv-fib-off.top{ top:auto; bottom:calc(100% + 2px); } }
+/* 分析PDF出力（心情ログ・2026-12-12） */
+.ct-pdf-btn{ display:inline-block; text-decoration:none; color:#3fb950; border-color:#2ea043; font-size:12px; font-weight:700; margin-left:2px; }
+.ct-pdf-btn:hover{ background:rgba(46,160,67,.15); }

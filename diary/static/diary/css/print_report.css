@@ -110,3 +110,5 @@ table { border-collapse: collapse; width: 100%; }
   .pr-kpis { grid-template-columns: 1fr; }
   .pr-feel td.txt { width: auto; }
 }
+.pr-print { display: inline-block; padding: 4px 10px; border-radius: 6px; text-decoration: none; color: #fff !important; }
+.pr-print2 { background: #fff; color: #24292f; cursor: pointer; }

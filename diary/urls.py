@@ -11,6 +11,7 @@ urlpatterns = [
     path('contra/', views.contra, name='contra'),
     path('practice/', views.practice, name='practice'),
     path('report/', views.print_report, name='print_report'),
+    path('report.pdf', views.report_pdf, name='report_pdf'),
     path('note/<int:pk>/image/', views.note_image, name='note_image'),
     path('<int:pk>/track/', views.track, name='track'),
     path('<int:pk>/fix/', views.fix, name='fix'),

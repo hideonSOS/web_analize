@@ -1233,8 +1233,12 @@ principal（投資元本）は「総資産 − 含み損益」で導出してい
 ## 📄 心情ログのPDF出力（`/diary/report/`・2026-12-12 ユーザー要望）
 短期トレード・練習の全取引を **1銘柄1ページ** で印刷する（紙に出して、上昇・下落の局面で感情・判断がどう動いたかを手で分析する用途）。
 短期トレード／練習ページ上部の「📄 心情ログをPDF出力」から開く（`?s=contra|practice`・`?status=all|closed|open`）。
-- **PDF はサーバーで作らない**（ライブラリを足さない）。白地の印刷用 HTML（`diary/print_report.html`・base.html を継承しない独立ページ）を
-  ブラウザの「印刷 → PDFに保存」で出す。CSS は `print_report.css`（A4縦・`.pr-trade` ごとに改ページ）
+- **「📄 分析PDF出力」ボタン＝サーバーで PDF を生成してダウンロード**（`/diary/report.pdf`・`report_pdf.py`・同日ユーザー要望で追加）。
+  ライブラリは **reportlab**（純 Python・システムライブラリ不要・requirements.txt に追加）。日本語は同梱の **IPAex ゴシック**
+  （`diary/fonts/ipaexg.ttf`・IPA フォントライセンス同梱）を埋め込む。⚠️ reportlab 内蔵の CID フォントは埋め込まれず閲覧環境で
+  化けるので使わない。フォントに無い文字（絵文字）は □ になるので落とす（`_t`）。太字の書体は無いので `<b>` は同じ書体に割当て
+- 「（画面で見る）」は白地の印刷用 HTML（`diary/print_report.html`・base.html を継承しない独立ページ。ブラウザ印刷用・A4縦）。
+  PDF と HTML は同じ `report.build` を使うので、項目を足すときは両方の見た目を直すこと
 - 組み立ては `diary/report.py`。チャートは既存の `contra.review_candles`（決済済み）/ `candles`（保有中）＋ `chart_overlay` を流用
 - 心情の各行に「その時の株価（書いた日以前で最新の日足の終値）・建値比・前回コメントからの値動き」を付け、
   建値比で 含み益／含み損 に色分けする（`_feeling_rows`）。末尾に手書きメモ欄

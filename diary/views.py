@@ -591,6 +591,21 @@ def print_report(request):
     return render(request, 'diary/print_report.html', ctx)
 
 
+def report_pdf(request):
+    """心情ログを PDF ファイルでダウンロードさせる（2026-12-12 ユーザー要望「ボタンで PDF 出力」）。
+    中身は print_report と同じ report.build。描画は report_pdf.py（reportlab・IPAex ゴシック埋め込み）"""
+    from django.http import HttpResponse
+
+    from . import report, report_pdf as R
+    ctx = report.build(request.GET.get('s', 'contra'), request.GET.get('status', 'all'))
+    data = R.render(ctx)
+    name = f'心情ログ_{ctx["strategy_label"]}_{ctx["generated"]:%Y%m%d}.pdf'
+    from urllib.parse import quote
+    resp = HttpResponse(data, content_type='application/pdf')
+    resp['Content-Disposition'] = f"attachment; filename=\"kokoro_log.pdf\"; filename*=UTF-8''{quote(name)}"
+    return resp
+
+
 @require_POST
 def review(request, pk):
     """振り返りを1件追記する（上書きしない・2026-09-22）。entry.review_* は最新の写し"""
