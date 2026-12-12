@@ -1,0 +1,112 @@
+/* 心情ログ（印刷用・2026-12-12）。白地・A4 縦。1銘柄1ページ。diary/templates/diary/print_report.html */
+@page { size: A4 portrait; margin: 12mm 11mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #e9ecef; color: #1f2328; font: 13px/1.55 "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+.up { color: #127a3a; }
+.down { color: #c62828; }
+.r { text-align: right; }
+small { color: #6a737d; font-size: 11px; }
+
+/* 画面だけのツールバー */
+.pr-toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  padding: 10px 16px; background: #24292f; color: #fff; }
+.pr-toolbar a { color: #9ecbff; text-decoration: none; }
+.pr-toolbar form { display: flex; gap: 6px; }
+.pr-toolbar select, .pr-toolbar button { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid #57606a; }
+.pr-print { background: #2da44e; color: #fff; border-color: #2da44e !important; font-weight: 700; cursor: pointer; }
+.pr-hint { font-size: 11px; color: #c9d1d9; }
+
+/* 画面では紙のように見せる */
+.pr-cover, .pr-trade { width: 210mm; max-width: 100%; margin: 14px auto; padding: 12mm 11mm; background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+
+h1 { font-size: 22px; margin: 0 0 4px; }
+h3 { font-size: 13px; margin: 0 0 6px; padding-bottom: 3px; border-bottom: 1px solid #d0d7de; }
+.pr-sub, .pr-note { color: #57606a; font-size: 11.5px; margin: 0 0 10px; }
+.pr-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.pr-kpis div { border: 1px solid #d0d7de; border-radius: 6px; padding: 8px 10px; }
+.pr-kpis span { display: block; font-size: 11px; color: #57606a; }
+.pr-kpis b { font-size: 20px; margin-right: 2px; }
+.pr-kpis small { display: block; }
+
+table { border-collapse: collapse; width: 100%; }
+.pr-index th, .pr-index td { border-bottom: 1px solid #e1e4e8; padding: 4px 6px; font-size: 12px; text-align: left; }
+.pr-index th { background: #f6f8fa; font-weight: 600; }
+.pr-index .r { text-align: right; }
+
+/* 1銘柄 */
+.pr-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1f2328; padding-bottom: 4px; margin-bottom: 6px; }
+.pr-title { font-size: 17px; }
+.pr-title b { font-size: 20px; }
+.pr-no { color: #8c959f; font-size: 14px; }
+.pr-result { font-size: 17px; font-weight: 700; }
+.pr-facts th, .pr-facts td { font-size: 11.5px; padding: 2px 6px; text-align: left; border-bottom: 1px solid #eaeef2; }
+.pr-facts th { color: #57606a; font-weight: 500; white-space: nowrap; width: 1%; }
+
+.pr-chart { margin: 10px 0 6px; }
+.pr-plot { position: relative; height: 58mm; margin: 18px 0 18px; border: 1px solid #d0d7de; }
+.pr-plot svg { display: block; width: 100%; height: 100%; }
+.pr-plot svg line, .pr-plot svg rect { vector-effect: non-scaling-stroke; }
+.bg-before { fill: #f3f4f6; }
+.bg-after { fill: #f1f6fd; }
+.ln-target { stroke: #2da44e; stroke-width: 1.2; }
+.ln-stop { stroke: #cf222e; stroke-width: 1.2; }
+.ln-entry { stroke: #1f2328; stroke-width: 1; stroke-dasharray: 4 3; }
+.ln-day { stroke: #8c959f; stroke-width: 1; stroke-dasharray: 2 2; }
+.ln-exit { stroke: #0969da; stroke-width: 1.6; }
+.wick { stroke-width: 1; }
+.cd-up rect { fill: #2da44e; } .cd-up .wick { stroke: #2da44e; }
+.cd-down rect { fill: #cf222e; } .cd-down .wick { stroke: #cf222e; }
+.cd-faint { opacity: .35; }
+.pr-mark { position: absolute; top: calc(-16px - var(--stack) * 15px); transform: translateX(-50%);
+  width: 14px; height: 14px; border-radius: 50%; background: #6f42c1; color: #fff;
+  font-size: 9px; line-height: 14px; text-align: center; font-weight: 700; }
+.pr-dates { position: absolute; left: 0; right: 0; bottom: -16px; height: 14px; }
+.pr-dates span { position: absolute; transform: translateX(-50%); font-size: 9.5px; color: #57606a; white-space: nowrap; }
+.pr-dates span.edge-l { transform: none; }
+.pr-dates span.edge-r { transform: translateX(-100%); }
+.pr-legend { font-size: 10px; color: #6a737d; }
+
+.pr-block { margin: 10px 0; }
+.pr-block ul { margin: 0; padding-left: 18px; }
+.pr-block li { margin: 2px 0; }
+.pr-plan { background: #f0f7ff; border-left: 3px solid #0969da; padding: 6px 10px; }
+.pr-plan h3 { border-bottom-color: #b6d4f5; }
+.pr-risk { margin: 6px 0 0; }
+.pr-risk span { display: inline-block; font-size: 11px; font-weight: 700; color: #9a6700; margin-right: 6px; }
+.pr-exit { background: #fff8e6; border-left: 3px solid #bf8700; padding: 6px 10px; }
+.pr-exit p { margin: 0; }
+.pr-empty { color: #8c959f; font-size: 12px; margin: 0; }
+
+.pr-feel th, .pr-feel td { border-bottom: 1px solid #e1e4e8; padding: 4px 5px; font-size: 11.5px; vertical-align: top; text-align: left; }
+.pr-feel th { background: #f6f8fa; font-weight: 600; white-space: nowrap; }
+.pr-feel .r { text-align: right; white-space: nowrap; }
+.pr-feel td.txt { font-size: 12.5px; width: 55%; }
+.pr-feel small { display: block; font-size: 9.5px; }
+.pr-feel td.pct { font-weight: 700; }
+.pr-feel tr.ph-gain td:first-child { box-shadow: inset 3px 0 #2da44e; }
+.pr-feel tr.ph-loss td:first-child { box-shadow: inset 3px 0 #cf222e; }
+.pr-feel tr.after td { color: #57606a; background: #f6f8fa; }
+.pr-no-c { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #6f42c1; color: #fff;
+  font-size: 10px; line-height: 16px; text-align: center; font-weight: 700; }
+
+.pr-rev { list-style: none; padding: 0 !important; }
+.pr-when { display: block; font-size: 11px; color: #57606a; }
+
+.pr-memo { margin-top: 12px; break-inside: avoid; }
+.pr-memo .lines { height: 36mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 8.5mm, #d0d7de 8.5mm, #d0d7de calc(8.5mm + 1px)); }
+
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .pr-cover, .pr-trade { width: auto; margin: 0; padding: 0; box-shadow: none; }
+  .pr-trade { break-before: page; }
+  .pr-feel tr, .pr-plan, .pr-exit, .pr-chart, .pr-head, .pr-facts { break-inside: avoid; }
+  .pr-head { break-after: avoid; }
+}
+@media (max-width: 600px) {
+  .pr-cover, .pr-trade { padding: 14px 10px; margin: 8px 0; }
+  .pr-kpis { grid-template-columns: 1fr; }
+  .pr-feel td.txt { width: auto; }
+}

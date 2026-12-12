@@ -1,0 +1,138 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>心情ログ_{{ strategy_label }}_{{ generated|date:"Ymd" }}</title>
+{% comment %}
+  短期トレード・練習の「心情ログ」印刷用（2026-12-12）。サイトの暗い配色ではなく白地の独立ページ。
+  PDF はブラウザの「印刷 → PDF に保存」で作る（サーバーに PDF ライブラリを入れない）。
+  1銘柄1ページ（印刷時）。組み立ては diary/report.py
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'diary/css/print_report.css' %}?v={% now 'U' %}">
+</head>
+<body>
+
+<div class="pr-toolbar no-print">
+  <a href="{% if strategy == 'practice' %}{% url 'diary:practice' %}{% else %}{% url 'diary:contra' %}{% endif %}">← 戻る</a>
+  <form method="get">
+    <select name="s">{% for k, v in strategies.items %}<option value="{{ k }}"{% if k == strategy %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <select name="status">{% for k, v in statuses.items %}<option value="{{ k }}"{% if k == status %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <button type="submit">表示</button>
+  </form>
+  <button type="button" class="pr-print" onclick="window.print()">🖨 印刷・PDFに保存</button>
+  <span class="pr-hint">印刷画面で「送信先: PDFに保存」を選ぶとPDFになります（用紙 A4・縦、「背景のグラフィック」をオンに）</span>
+</div>
+
+<section class="pr-cover">
+  <h1>心情ログ — {{ strategy_label }}</h1>
+  <p class="pr-sub">{{ status_label }}・{% if summary.first %}{{ summary.first|date:"Y/n/j" }} 〜 {{ summary.last|date:"Y/n/j" }}・{% endif %}出力 {{ generated|date:"Y/n/j H:i" }}</p>
+
+  <div class="pr-kpis">
+    <div><span>取引</span><b>{{ summary.n }}</b>件<small>決済 {{ summary.closed }}・保有中 {{ summary.open }}</small></div>
+    <div><span>勝ち／負け</span><b>{{ summary.wins }} / {{ summary.losses }}</b><small>コスト込み損益の符号</small></div>
+    <div><span>心情の記録</span><b>{{ summary.notes }}</b>件<small>含み益のとき {{ summary.notes_gain }}・含み損のとき {{ summary.notes_loss }}</small></div>
+  </div>
+
+  <table class="pr-index">
+    <thead><tr><th>#</th><th>銘柄</th><th>取得 → 決済</th><th>日数</th><th>結果</th><th class="r">損益</th><th class="r">心情</th></tr></thead>
+    <tbody>
+    {% for it in items %}
+      <tr><td>{{ forloop.counter }}</td><td><b>{{ it.t.ticker }}</b> {{ it.t.stock_name|truncatechars:20 }}</td>
+        <td>{{ it.t.entry_date|date:"Y/n/j" }} → {% if it.closed %}{{ it.t.exit_date|date:"n/j" }}{% else %}保有中{% endif %}</td>
+        <td>{{ it.t.days_held }}日</td>
+        <td>{% if it.closed %}{{ it.t.get_exit_reason_display }}{% else %}—{% endif %}</td>
+        <td class="r {% if it.pct > 0 %}up{% elif it.pct < 0 %}down{% endif %}">{% if it.pct is not None %}{% if it.pct > 0 %}+{% endif %}{{ it.pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+        <td class="r">{{ it.feelings|length }}件</td></tr>
+    {% empty %}<tr><td colspan="7">該当する取引がありません。</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="pr-note">損益は{% if items %}決済済みはコスト込み（片道 {{ cost_pct }}%×往復）、保有中は最新の終値での含み損益{% endif %}。
+    心情の「その時の株価」は、コメントを書いた日以前で最新の日足の終値（米国株は日本時間の夜に書くと前営業日の終値になる）。「前回から」は1つ前の心情を書いた時点（1件目は取得価格）からの値動き。</p>
+</section>
+
+{% for it in items %}
+<section class="pr-trade">
+  <header class="pr-head">
+    <div class="pr-title"><span class="pr-no">#{{ forloop.counter }}</span> <b>{{ it.t.ticker }}</b> {{ it.t.stock_name }}</div>
+    <div class="pr-result {% if it.pct > 0 %}up{% elif it.pct < 0 %}down{% endif %}">
+      {% if it.closed %}{{ it.t.get_exit_reason_display }} {% else %}保有中 {% endif %}{% if it.pct is not None %}{% if it.pct > 0 %}+{% endif %}{{ it.pct|floatformat:1 }}%{% endif %}</div>
+  </header>
+  <table class="pr-facts">
+    <tr><th>取得</th><td>{{ it.t.entry_date|date:"Y/n/j" }}　{{ it.unit }}{{ it.t.entry_price|floatformat:2 }} × {{ it.t.shares }}株</td>
+        <th>決済</th><td>{% if it.closed %}{{ it.t.exit_date|date:"Y/n/j" }}　{{ it.unit }}{{ it.t.exit_price|floatformat:2 }}{% else %}—{% endif %}</td>
+        <th>保有</th><td>{{ it.t.days_held }}日</td></tr>
+    <tr><th>利確線</th><td>{{ it.unit }}{{ it.t.target_price|floatformat:2 }}（+{{ it.t.target_pct|floatformat:0 }}%）</td>
+        <th>損切り線</th><td>{{ it.unit }}{{ it.t.stop_price|floatformat:2 }}（−{{ it.t.stop_pct|floatformat:0 }}%）</td>
+        <th>期間内高値</th><td>{% if it.chart.peak %}{{ it.unit }}{{ it.chart.peak.price|floatformat:2 }}（{% if it.chart.peak.pct >= 0 %}+{% endif %}{{ it.chart.peak.pct|floatformat:1 }}%・{{ it.chart.peak.date|date:"n/j" }}）{% else %}—{% endif %}</td></tr>
+  </table>
+
+  {% if it.chart %}{% with c=it.chart %}
+  <div class="pr-chart">
+    <div class="pr-plot">
+      <svg viewBox="0 0 {{ c.W }} {{ c.H }}" preserveAspectRatio="none" aria-label="日足">
+        {% if c.x0 %}<rect x="0" y="0" width="{{ c.x0 }}" height="{{ c.H }}" class="bg-before" />{% endif %}
+        {% if c.exit_x %}<rect x="{{ c.exit_x }}" y="0" width="{{ c.after_w }}" height="{{ c.H }}" class="bg-after" />{% endif %}
+        <line x1="0" x2="{{ c.W }}" y1="{{ c.target_y }}" y2="{{ c.target_y }}" class="ln-target" />
+        <line x1="0" x2="{{ c.W }}" y1="{{ c.entry_y }}" y2="{{ c.entry_y }}" class="ln-entry" />
+        <line x1="0" x2="{{ c.W }}" y1="{{ c.stop_y }}" y2="{{ c.stop_y }}" class="ln-stop" />
+        {% if c.x0 %}<line x1="{{ c.x0 }}" x2="{{ c.x0 }}" y1="0" y2="{{ c.H }}" class="ln-day" />{% endif %}
+        {% for k in c.items %}
+        <g class="{% if k.up %}cd-up{% else %}cd-down{% endif %}{% if k.after or k.before %} cd-faint{% endif %}">
+          <line x1="{{ k.cx }}" x2="{{ k.cx }}" y1="{{ k.hi }}" y2="{{ k.lo }}" class="wick" />
+          <rect x="{{ k.x }}" y="{{ k.body_y }}" width="{{ k.w }}" height="{{ k.body_h }}" /></g>
+        {% endfor %}
+        {% if c.exit_x %}<line x1="{{ c.exit_x }}" x2="{{ c.exit_x }}" y1="0" y2="{{ c.H }}" class="ln-exit" />{% endif %}
+      </svg>
+      {% for m in c.marks %}<span class="pr-mark" style="left:{{ m.pos }}%; --stack:{{ m.stack }}">{{ m.no }}</span>{% endfor %}
+      <div class="pr-dates">{% for d in c.dates %}<span class="{% if d.pos > 96 %}edge-r{% elif d.pos < 3 %}edge-l{% endif %}" style="left:{{ d.pos }}%">{{ d.label }}</span>{% endfor %}</div>
+    </div>
+    <div class="pr-legend">緑の線＝利確線　黒の点線＝取得価格　赤の線＝損切り線{% if c.exit_x %}　青の縦線＝売却日（右の薄い足は売却後）{% endif %}{% if c.x0 %}　左の薄い足＝購入前{% endif %}　丸数字＝下の心情の番号</div>
+  </div>
+  {% endwith %}{% else %}<p class="pr-empty">日足がまだありません。</p>{% endif %}
+
+  <div class="pr-block pr-plan">
+    <h3>🎯 購入時の想定</h3>
+    {% if it.entry_notes %}<ul>{% for n in it.entry_notes %}<li>{{ n.text|linebreaksbr }}</li>{% endfor %}</ul>
+    {% elif it.reasons %}<ul>{% for x in it.reasons %}<li>{{ x }}</li>{% endfor %}</ul>
+    {% else %}<p class="pr-empty">記録なし</p>{% endif %}
+    {% if it.t.risk_scenario %}<p class="pr-risk"><span>マイナスになる想定</span>{{ it.t.risk_scenario|linebreaksbr }}</p>{% endif %}
+  </div>
+
+  <div class="pr-block">
+    <h3>📝 その後の心情（{{ it.feelings|length }}件{% if it.feelings %}・含み益のとき {{ it.n_gain }}・含み損のとき {{ it.n_loss }}{% endif %}）</h3>
+    {% if it.feelings %}
+    <table class="pr-feel">
+      <thead><tr><th>#</th><th>日付</th><th>経過</th><th class="r">その時の株価</th><th class="r">建値比</th><th class="r">前回から</th><th>心情・判断</th></tr></thead>
+      <tbody>
+      {% for r in it.feelings %}
+        <tr class="ph-{{ r.phase }}{% if r.after_exit %} after{% endif %}">
+          <td><span class="pr-no-c">{{ r.no }}</span></td>
+          <td>{{ r.date|date:"n/j" }}</td>
+          <td>{% if r.after_exit %}売却後{% else %}{{ r.day }}日目{% endif %}</td>
+          <td class="r">{% if r.close %}{{ it.unit }}{{ r.close|floatformat:2 }}{% if r.bar_date and r.bar_date != r.date %}<small>（{{ r.bar_date|date:"n/j" }}終値）</small>{% endif %}{% else %}—{% endif %}</td>
+          <td class="r pct {% if r.pct > 0 %}up{% elif r.pct < 0 %}down{% endif %}">{% if r.pct is not None %}{% if r.pct > 0 %}+{% endif %}{{ r.pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+          <td class="r {% if r.move > 0 %}up{% elif r.move < 0 %}down{% endif %}">{% if r.move is not None %}{% if r.move > 0 %}▲{% elif r.move < 0 %}▼{% endif %}{{ r.move|floatformat:1 }}%{% else %}—{% endif %}</td>
+          <td class="txt">{{ r.n.text|linebreaksbr }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="pr-empty">記録なし</p>{% endif %}
+  </div>
+
+  {% if it.t.exit_note %}
+  <div class="pr-block pr-exit"><h3>🔁 売却時の復習</h3><p>{{ it.t.exit_note|linebreaksbr }}</p></div>
+  {% endif %}
+  {% if it.reviews %}
+  <div class="pr-block"><h3>📓 日記の振り返り</h3>
+    <ul class="pr-rev">{% for r in it.reviews %}<li><span class="pr-when">{{ r.when|date:"Y/n/j" }}・{{ r.side }}{% if r.result %}・{{ r.result }}{% endif %}</span>{{ r.note|linebreaksbr }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="pr-memo"><h3>✍ 手書きメモ（局面ごとの感情の動き・次にどうするか）</h3><div class="lines"></div></div>
+</section>
+{% endfor %}
+
+</body>
+</html>

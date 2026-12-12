@@ -582,6 +582,15 @@ def contra(request):
     })
 
 
+def print_report(request):
+    """心情ログの印刷用ページ（2026-12-12 ユーザー要望）。全取引のローソク足・購入時の想定・その後の心情
+    （書いた時点の株価と建値比つき）・復習を1銘柄1ページで並べ、ブラウザの「PDFに保存」で出力する。
+    ?s=contra|practice（混ぜない）・?status=all|closed|open"""
+    from . import report
+    ctx = report.build(request.GET.get('s', 'contra'), request.GET.get('status', 'all'))
+    return render(request, 'diary/print_report.html', ctx)
+
+
 @require_POST
 def review(request, pk):
     """振り返りを1件追記する（上書きしない・2026-09-22）。entry.review_* は最新の写し"""
