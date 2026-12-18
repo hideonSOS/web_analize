@@ -13,4 +13,5 @@ urlpatterns = [
     path('dividends/', views.dividends, name='dividends'),
     path('export/holdings.csv', views.export_holdings_csv, name='export_holdings'),
     path('export/diary.csv', views.export_diary_csv, name='export_diary'),
+    path('import/fix/', views.import_fix_csv, name='import_fix'),
 ]

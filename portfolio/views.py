@@ -1033,3 +1033,112 @@ def export_diary_csv(request):
         ['日時', 'コード', '銘柄名', '売買', '株数', '価格', '戦略', 'タグ',
          '心理', '理由', '感想', '売り分類', 'ルール順守', '振り返り評価', '振り返り'],
         rows)
+
+
+# ── 棚卸し修正CSVの取り込み（2026-12-18 ユーザー依頼） ──
+# 証券会社CSVを正として作った修正値リストを取り込み、プレビュー確認後に反映する。
+# 反映前に保有・現金設定のバックアップJSONをサーバーの data/backups/ に残す。
+import io as _io
+import json as _json
+import os as _os
+
+from django.conf import settings as _settings
+from django.db import transaction as _transaction
+from django.shortcuts import redirect as _redirect, render as _render
+
+
+def _parse_fix_csv(uploaded):
+    text = uploaded.read().decode('utf-8-sig')
+    rows = []
+    for r in _csv.DictReader(_io.StringIO(text)):
+        if r.get('操作') == '変更なし':
+            continue
+        if r.get('口座区分') in ('Moo', '(日記のみ)'):
+            continue  # 楽天CSVの対象外口座は触らない
+        rows.append({
+            'action': r['操作'], 'kind': r['種別'], 'code': r['コード'],
+            'name': r['銘柄名'], 'account': r['口座区分'],
+            'qty': float(r['設定する数量']),
+            'avg': float(r['設定する平均取得単価']) if r['設定する平均取得単価'] else None,
+        })
+    return rows
+
+
+@_login_required
+def import_fix_csv(request):
+    if request.method == 'POST' and request.POST.get('apply'):
+        rows = request.session.pop('fix_rows', None)
+        if not rows:
+            messages.error(request, 'プレビューが切れています。もう一度CSVを選んでください。')
+            return _redirect('portfolio:import_fix')
+        from japan_kabu.models import Stock
+        from .models import Product
+
+        backup_dir = _os.path.join(_settings.BASE_DIR, 'data', 'backups')
+        _os.makedirs(backup_dir, exist_ok=True)
+        stamp = timezone.localtime().strftime('%Y%m%d_%H%M%S')
+        setting = PortfolioSetting.get()
+        backup = {
+            'holdings': list(Holding.objects.values(
+                'stock_id', 'product_id', 'account', 'quantity', 'avg_cost',
+                'baseline_date')),
+            'baseline_cash': setting.baseline_cash,
+            'baseline_cash_date': str(setting.baseline_cash_date),
+        }
+        with open(_os.path.join(backup_dir, f'holdings_before_fix_{stamp}.json'),
+                  'w', encoding='utf-8') as f:
+            _json.dump(backup, f, ensure_ascii=False, default=str)
+
+        today = timezone.localdate()
+        now = timezone.now()
+        applied = 0
+        with _transaction.atomic():
+            for r in rows:
+                if r['kind'] == '現金':
+                    setting.baseline_cash = r['qty']
+                    setting.baseline_cash_date = today
+                    setting.save()
+                    applied += 1
+                    continue
+                if r['kind'] == '投資信託':
+                    product = Product.objects.filter(name=r['name']).first()
+                    if product is None:
+                        continue
+                    holding, _ = Holding.objects.get_or_create(
+                        product=product, account=r['account'],
+                        defaults={'quantity': 0, 'avg_cost': 0,
+                                  'baseline_date': today})
+                else:
+                    code = r['code'].strip().upper()
+                    if len(code) == 4 and code[0].isdigit():
+                        stock = Stock.objects.filter(
+                            code=code + '0', country='JP').first()
+                    else:
+                        stock = Stock.objects.filter(
+                            code=f'US-{code}', country='US').first()
+                    if stock is None:
+                        continue
+                    holding, _ = Holding.objects.get_or_create(
+                        stock=stock, account=r['account'],
+                        defaults={'quantity': 0, 'avg_cost': 0,
+                                  'baseline_date': today})
+                holding.quantity = r['qty']
+                if r['avg'] is not None:
+                    holding.avg_cost = r['avg']
+                holding.baseline_date = today
+                holding.baseline_at = now
+                holding.save()
+                applied += 1
+        messages.success(
+            request,
+            f'棚卸し修正を{applied}件反映しました（バックアップ: holdings_before_fix_{stamp}.json）。')
+        return _redirect('portfolio:register')
+
+    rows = None
+    if request.method == 'POST' and request.FILES.get('csv'):
+        try:
+            rows = _parse_fix_csv(request.FILES['csv'])
+            request.session['fix_rows'] = rows
+        except Exception as e:
+            messages.error(request, f'CSVを読めませんでした: {e}')
+    return _render(request, 'portfolio/import_fix.html', {'rows': rows})

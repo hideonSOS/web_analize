@@ -1,0 +1,35 @@
+{% extends 'website/base.html' %}
+{% load static %}
+{% block title %}棚卸し修正CSVの取り込み | KABU ANALYZE{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'portfolio/css/portfolio.css' %}?v={% now 'U' %}" />{% endblock %}
+{% block site_header %}{% endblock %}
+{% block content %}
+<div class="pf-wrap">
+  {% include 'portfolio/_subnav.html' with current='register' %}
+  {% for msg in messages %}<div class="pf-msg">{{ msg }}</div>{% endfor %}
+  <div class="pf-card">
+    <p>証券会社CSVを正として作った修正値リストCSVを取り込みます。反映前にバックアップを残します。Moo口座と日記のみの行は触りません。</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="file" name="csv" accept=".csv" required>
+      <button type="submit">プレビュー</button>
+    </form>
+  </div>
+  {% if rows %}
+  <div class="pf-card">
+    <div class="pf-reg-scroll">
+    <table class="pf-table num">
+      <tr><th>操作</th><th>種別</th><th>コード</th><th>銘柄名</th><th>口座区分</th><th>設定数量</th><th>設定平均取得単価</th></tr>
+      {% for r in rows %}
+      <tr><td>{{ r.action }}</td><td>{{ r.kind }}</td><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.account }}</td><td>{{ r.qty }}</td><td>{{ r.avg|default:'' }}</td></tr>
+      {% endfor %}
+    </table>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="apply" value="1">この内容で反映する</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

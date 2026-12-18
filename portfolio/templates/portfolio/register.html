@@ -16,7 +16,7 @@
     棚卸し用CSV:
     <a href="{% url 'portfolio:export_holdings' %}">保有・現金CSV</a> /
     <a href="{% url 'portfolio:export_diary' %}">売買日記CSV</a>
-    <span class="pf-hint">証券会社CSVと突き合わせるための書き出し</span>
+    <span class="pf-hint">証券会社CSVと突き合わせるための書き出し</span> / <a href="{% url 'portfolio:import_fix' %}">修正CSVの取り込み</a>
   </div>
 
   {% for msg in messages %}
