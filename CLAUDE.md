@@ -1,6 +1,8 @@
 # web_kabuanalize 申し送り（デプロイ・保守用）
 
-> 他の AI に引き継ぐときの入口は `docs/HANDOVER_FOR_AI.md`（2026-12-18 作成）。`AGENTS.md` はそこへの案内。
+> **このリポジトリは3台の AI が時間をずらして交代で担当する（同時には作業しない・2026-12-18 ユーザー決定）。**
+> 申し送りは `docs/HANDOVER_FOR_AI.md`（3台で順番に上書きして回す共有のノート）。作業の前に `git pull` して読み、
+> 終えたら「7. 直近の状態」を書き換え「9. 作業ログ」の先頭に1件追記して push する。`AGENTS.md` はそこへの案内。
 
 日本株の分析ツールサイト。
 ローカル開発環境: `C:\Users\matsuyama\Desktop\study\web_kabuanalize`（Windows / venv同梱）
