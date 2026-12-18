@@ -1222,4 +1222,8 @@ def review(request):
                       and pnl_pct is not None and pnl_pct < 0),
         })
     items.sort(key=lambda x: (not x['stale'], -(x['days'] or 0)))
-    return _render(request, 'portfolio/review.html', {'items': items})
+    # 配当狙いと売却益狙い（配当狙い以外）は見方が違うので分けて表示する（2026-12-18 ユーザー指示）
+    return _render(request, 'portfolio/review.html', {
+        'gain_items': [i for i in items if not i['is_div']],
+        'div_items': [i for i in items if i['is_div']],
+    })

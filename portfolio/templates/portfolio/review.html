@@ -8,37 +8,48 @@
   {% include 'portfolio/_subnav.html' with current='review' %}
   {% for msg in messages %}<div class="pf-msg">{{ msg }}</div>{% endfor %}
   <div class="pf-card">
-    <p>個別株（米国株・日本株）だけの一覧です。保有期間は初回保有日から数え、ナンピンは無視します。
-    配当狙いは利回りだけを見ます。1年以上保有して含み損の行（配当狙い以外）は色を付けています。</p>
+    <p>個別株（米国株・日本株）だけの一覧です。保有期間は初回保有日から数え、ナンピンは無視します。</p>
+  </div>
+
+  <div class="pf-card">
+    <h2>売却益狙い <span class="pf-hint">保有期間と含み損益率。1年以上保有して含み損の行は色付き</span></h2>
     <div class="pf-reg-scroll">
     <table class="pf-table num">
-      <tr><th>銘柄</th><th>スタイル</th><th>保有期間</th><th>初回保有日</th><th>含み損益率</th><th>利回り（配当狙い）</th></tr>
-      {% for i in items %}
+      <tr><th>銘柄</th><th>スタイル</th><th>保有期間</th><th>初回保有日</th><th>含み損益率</th></tr>
+      {% for i in gain_items %}
       <tr{% if i.stale %} style="background:rgba(239,68,68,.14);"{% endif %}>
         <td><b>{{ i.stock.display_code }}</b> {{ i.stock.name|truncatechars:20 }}<br>
           <span class="pf-muted">{{ i.quantity|floatformat:"-2" }}株</span></td>
         <td>{{ i.style|default:'—' }}</td>
         <td>{{ i.period }}{% if i.source %}<br><span class="pf-muted">{{ i.source }}</span>{% endif %}</td>
-        <td>
-          <form method="post" style="display:flex;gap:4px;align-items:center;">
-            {% csrf_token %}
-            <input type="hidden" name="form_id" value="first_date">
-            <input type="hidden" name="stock_code" value="{{ i.stock.code }}">
-            <input type="date" name="first_acquired_date" value="{{ i.first|date:'Y-m-d' }}">
-            <button type="submit">保存</button>
-          </form>
-        </td>
-        <td>{% if i.is_div %}<span class="pf-muted">—</span>
-            {% elif i.pnl_pct is not None %}<span class="{% if i.pnl_pct >= 0 %}pf-pos{% else %}pf-neg{% endif %}">{{ i.pnl_pct|floatformat:1 }}%</span>
-            {% else %}—{% endif %}</td>
-        <td>{% if i.is_div and i.div %}
-              {% if i.div.yield_cost %}{{ i.div.yield_cost|floatformat:2 }}%{% else %}—{% endif %}
-              <span class="pf-muted">（現在値 {% if i.div.yield_now %}{{ i.div.yield_now|floatformat:2 }}%{% else %}—{% endif %}）</span>
-            {% elif i.is_div %}<span class="pf-muted">配当データなし</span>
-            {% else %}<span class="pf-muted">—</span>{% endif %}</td>
+        <td>{% include 'portfolio/_review_first_date.html' %}</td>
+        <td>{% if i.pnl_pct is not None %}<span class="{% if i.pnl_pct >= 0 %}pf-pos{% else %}pf-neg{% endif %}">{{ i.pnl_pct|floatformat:1 }}%</span>{% else %}—{% endif %}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="6">個別株の保有がありません。</td></tr>
+      <tr><td colspan="5">売却益狙いの保有がありません。</td></tr>
+      {% endfor %}
+    </table>
+    </div>
+  </div>
+
+  <div class="pf-card">
+    <h2>配当狙い <span class="pf-hint">利回りだけを見る（株価損益は出さない）</span></h2>
+    <div class="pf-reg-scroll">
+    <table class="pf-table num">
+      <tr><th>銘柄</th><th>保有期間</th><th>初回保有日</th><th>利回り</th></tr>
+      {% for i in div_items %}
+      <tr>
+        <td><b>{{ i.stock.display_code }}</b> {{ i.stock.name|truncatechars:20 }}<br>
+          <span class="pf-muted">{{ i.quantity|floatformat:"-2" }}株</span></td>
+        <td>{{ i.period }}{% if i.source %}<br><span class="pf-muted">{{ i.source }}</span>{% endif %}</td>
+        <td>{% include 'portfolio/_review_first_date.html' %}</td>
+        <td>{% if i.div %}
+              {% if i.div.yield_cost %}{{ i.div.yield_cost|floatformat:2 }}%{% else %}—{% endif %}
+              <span class="pf-muted">（現在値 {% if i.div.yield_now %}{{ i.div.yield_now|floatformat:2 }}%{% else %}—{% endif %}）</span>
+            {% else %}<span class="pf-muted">配当データなし</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">配当狙いの保有がありません。</td></tr>
       {% endfor %}
     </table>
     </div>
