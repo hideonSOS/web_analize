@@ -1053,8 +1053,10 @@ def _parse_fix_csv(uploaded):
     for r in _csv.DictReader(_io.StringIO(text)):
         if r.get('操作') == '変更なし':
             continue
-        if r.get('口座区分') in ('Moo', '(日記のみ)'):
-            continue  # 楽天CSVの対象外口座は触らない
+        if r.get('口座区分') == '(日記のみ)':
+            continue  # 日記のみの行は触らない
+        if r.get('口座区分') == 'Moo' and r.get('操作') == '要確認':
+            continue  # 楽天CSVの対象外口座は、明示的な登録行以外触らない
         rows.append({
             'action': r['操作'], 'kind': r['種別'], 'code': r['コード'],
             'name': r['銘柄名'], 'account': r['口座区分'],
