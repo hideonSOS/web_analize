@@ -1,5 +1,7 @@
 # web_kabuanalize 申し送り（デプロイ・保守用）
 
+> 他の AI に引き継ぐときの入口は `docs/HANDOVER_FOR_AI.md`（2026-12-18 作成）。`AGENTS.md` はそこへの案内。
+
 日本株の分析ツールサイト。
 ローカル開発環境: `C:\Users\matsuyama\Desktop\study\web_kabuanalize`（Windows / venv同梱）
 
