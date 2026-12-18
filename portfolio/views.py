@@ -1144,3 +1144,82 @@ def import_fix_csv(request):
         except Exception as e:
             messages.error(request, f'CSVを読めませんでした: {e}')
     return _render(request, 'portfolio/import_fix.html', {'rows': rows})
+
+
+# ── 個別株の見直し（2026-12-18 ユーザー依頼） ──
+# 対象は個別株（米国株・日本株）のみ。インデックス・金銀・暗号資産は出さない。
+# 配当狙い以外: 初回保有日からの保有期間と含み損益率。1年以上保有して含み損なら色を付ける。
+# 配当狙い: 株価損益ではなく利回り（取得単価ベース主・現在値ベース従）だけを見る。
+@_login_required
+def review(request):
+    from datetime import date as _date
+
+    from django.db.models import Min as _Min
+
+    from diary.models import DiaryEntry
+
+    from . import dividends as _D
+    from .services import current_stock_holdings, latest_fx_rate
+
+    if request.method == 'POST' and request.POST.get('form_id') == 'first_date':
+        code = request.POST.get('stock_code', '')
+        raw = request.POST.get('first_acquired_date', '')
+        try:
+            value = _date.fromisoformat(raw) if raw else None
+        except ValueError:
+            value = None
+        Holding.objects.filter(stock_id=code).update(first_acquired_date=value)
+        messages.success(request, '初回保有日を保存しました。')
+        return _redirect('portfolio:review')
+
+    rows, _ = current_stock_holdings()
+    fx, _fx_date = latest_fx_rate()
+    div = {i['stock'].code: i for i in _D.build(rows, fx)['items']}
+    diary_first = {
+        r['stock_code']: r['first']
+        for r in DiaryEntry.objects.filter(action='buy')
+        .values('stock_code').annotate(first=_Min('recorded_at'))
+    }
+    manual_first = {}
+    for h in Holding.objects.filter(stock__isnull=False,
+                                    first_acquired_date__isnull=False):
+        cur = manual_first.get(h.stock_id)
+        if cur is None or h.first_acquired_date < cur:
+            manual_first[h.stock_id] = h.first_acquired_date
+
+    today = timezone.localdate()
+    items = []
+    for r in rows:
+        s = r['stock']
+        if s is None:
+            continue
+        first = manual_first.get(s.code)
+        source = '手入力' if first else ''
+        if first is None:
+            d = diary_first.get(s.display_code) or diary_first.get(s.code)
+            if d:
+                first = timezone.localtime(d).date()
+                source = '日記'
+        days = (today - first).days if first else None
+        if days is None:
+            period = '不明'
+        elif days < 31:
+            period = f'{days}日'
+        elif days < 365:
+            period = f'{days // 30}か月'
+        else:
+            period = f'{days // 365}年{(days % 365) // 30}か月'
+        pnl_pct = None
+        if s.close and r['avg_cost']:
+            pnl_pct = (s.close / r['avg_cost'] - 1) * 100
+        is_div = r.get('style') == _D.DIV_STYLE
+        items.append({
+            'stock': s, 'quantity': r['quantity'], 'avg_cost': r['avg_cost'],
+            'style': r.get('style') or '', 'first': first, 'source': source,
+            'period': period, 'days': days, 'pnl_pct': pnl_pct,
+            'is_div': is_div, 'div': div.get(s.code),
+            'stale': (not is_div and days is not None and days >= 365
+                      and pnl_pct is not None and pnl_pct < 0),
+        })
+    items.sort(key=lambda x: (not x['stale'], -(x['days'] or 0)))
+    return _render(request, 'portfolio/review.html', {'items': items})

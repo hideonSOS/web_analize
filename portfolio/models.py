@@ -183,6 +183,9 @@ class Holding(models.Model):
     # 登録画面は日記を反映した数量を表示し、保存＝その時点の棚卸しなので、日時で切らないと
     # 反映済みの日記を二重に足す（WU 23株が31株になった）。null は旧データ（日付で切る）
     baseline_at = models.DateTimeField(null=True, blank=True)
+    # 初回保有日（2026-12-18 追加）。見直し機能の保有期間用。ナンピンは無視し最初に持った日。
+    # 空なら売買日記の最初の買いから推定する
+    first_acquired_date = models.DateField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

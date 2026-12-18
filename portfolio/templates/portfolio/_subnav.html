@@ -8,5 +8,6 @@
   {% if current != 'index' %}<a class="pf-nav-btn pf-nav-back" href="{% url 'portfolio:index' %}">← 資産</a>{% endif %}
   {% if current == 'stocks' %}<span class="pf-nav-btn is-current">📊 個別株分析</span>{% else %}<a class="pf-nav-btn" href="{% url 'portfolio:stocks' %}">📊 個別株分析</a>{% endif %}
   {% if current == 'register' %}<span class="pf-nav-btn is-current">📝 資産登録</span>{% else %}<a class="pf-nav-btn" href="{% url 'portfolio:register' %}">📝 資産登録</a>{% endif %}
+  {% if current == 'review' %}<span class="pf-nav-btn is-current">🔍 見直し</span>{% else %}<a class="pf-nav-btn" href="{% url 'portfolio:review' %}">🔍 見直し</a>{% endif %}
   {% if current == 'dividends' %}<span class="pf-nav-btn is-current">💰 配当金</span>{% else %}<a class="pf-nav-btn" href="{% url 'portfolio:dividends' %}">💰 配当金</a>{% endif %}
 </div>
