@@ -1,0 +1,58 @@
+{% load humanize l10n %}
+<style>
+#crypto-inventory {scroll-margin-top:16px}
+.ci-line {display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:14px;align-items:center;padding:15px 0;border-top:1px solid #ffffff26}
+.ci-line small {display:block;color:#a6b9cd;font-size:13px;margin-top:4px}
+.ci-line input {width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:9px;color:#eef6ff;background:#101b2b;border:1px solid #526983;border-radius:6px}
+.ci-line output {font-size:20px;color:#8cddce;font-weight:bold}
+.ci-line>* {min-width:0;overflow-wrap:anywhere}
+@media(max-width:800px){.ci-line{grid-template-columns:1fr 1fr;gap:10px}.ci-line>div:first-child,.ci-line>div:last-child{grid-column:1/-1}}
+@media(max-width:450px){.ci-line{grid-template-columns:1fr}}
+</style>
+<section id="crypto-inventory" class="pf-card">
+  <h2>暗号資産の棚卸し · bitFlyer</h2>
+  <p class="pf-note">bitFlyerの保有数量をそのまま入力してください。空欄の行は変更しません。現在の登録数量を上書きします。</p>
+  <form method="post" action="#crypto-inventory" class="pf-frm">
+    {% csrf_token %}
+    <input type="hidden" name="form_id" value="crypto_inventory">
+    {% if inventory_error %}<div class="pf-errors" role="alert">保存していません。更新する通貨の入力を確認してください。</div>{% endif %}
+    {% for r in crypto_rows %}
+      <div class="ci-line" data-price="{{ r.price|default_if_none:''|unlocalize }}" data-current="{{ r.current }}">
+        <div><strong>{{ r.code|upper }}{% if r.code != 'xrp' %}　{{ r.name }}{% endif %}</strong>
+          {% if r.blocked %}<small>複数登録あり。一覧で確認してください。</small>{% else %}
+          <small>登録済み {{ r.current }} {{ r.code|upper }}</small>
+          <small>取得額 {% if r.cost %}¥{{ r.cost|floatformat:0|intcomma }}{% else %}未設定{% endif %}</small>{% endif %}
+          {{ r.form.non_field_errors }}
+        </div>
+        {% if not r.blocked %}
+        <label>保有数量（{{ r.code|upper }}）
+          {{ r.form.quantity }}{{ r.form.quantity.errors }}
+        </label>
+        <label>取得総額（円・任意）
+          {{ r.form.total }}{{ r.form.total.errors }}
+        </label>
+        <div><small>評価額の目安</small><output>—</output>
+          <small>{% if r.price %}{{ r.day|date:"Y/m/d" }} · ¥{{ r.price|floatformat:"-2"|intcomma }}/枚{% else %}価格未取得{% endif %}</small>
+        </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <div class="pf-note">取得総額は現在保有する分の購入金額です。空欄なら登録済みの平均取得単価を維持します。初回は取得額未設定となり、損益の集計から外れます。<br>
+    評価額はサイトの夜間更新価格を使用します。初回は価格取得後に表示されます。残高をゼロにする場合は登録済み一覧で変更してください。</div>
+    <button class="pf-btn" type="submit">入力した通貨をまとめて保存</button>
+  </form>
+</section>
+<script>
+document.querySelectorAll('#crypto-inventory .ci-line').forEach(row => {
+  const field = row.querySelector('input');
+  if (!field) return;
+  const preview = () => {
+    const qty = field.value === '' ? Number(row.dataset.current) : field.valueAsNumber;
+    const price = Number(row.dataset.price);
+    row.querySelector('output').textContent = price > 0 && qty > 0 && field.validity.valid
+      ? '¥' + Math.round(qty * price).toLocaleString('ja-JP') : '—';
+  };
+  field.addEventListener('input', preview);
+  preview();
+});
+</script>

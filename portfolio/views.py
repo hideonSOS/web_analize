@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.shortcuts import redirect, render
 
+from .crypto_inventory import inventory
 from .forms import (
     CashBaselineForm, CashFlowForm, CryptoHoldingForm, FundHoldingForm, MetalHoldingForm,
     ProductEditForm, StockHoldingForm,
@@ -657,6 +658,12 @@ def register(request):
     setting = PortfolioSetting.get()
     today = date.today()
 
+    is_inventory = request.method == 'POST' and request.POST.get('form_id') == 'crypto_inventory'
+    crypto_rows, saved = inventory(request.POST if is_inventory else None)
+    if saved:
+        messages.success(request, f'暗号資産を{saved}件保存しました。')
+        return redirect('portfolio:register')
+
     forms_map = {
         'stock': StockHoldingForm(),
         'fund': FundHoldingForm(),
@@ -914,6 +921,7 @@ def register(request):
     product_edit_forms = [(p, ProductEditForm(instance=p)) for p in fund_products]
 
     context = {
+        'crypto_rows': crypto_rows, 'inventory_error': is_inventory,
         'forms': forms_map,
         'holdings': holdings,
         'diary_only': diary_only,

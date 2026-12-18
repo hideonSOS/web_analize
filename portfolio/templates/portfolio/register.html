@@ -13,7 +13,7 @@
   {% include 'portfolio/_subnav.html' with current='register' %}
 
   <div class="pf-card" style="padding:12px 16px;">
-    棚卸し用CSV:
+    <a href="#crypto-inventory">bitFlyer 暗号資産の棚卸し</a> ／ 棚卸し用CSV:
     <a href="{% url 'portfolio:export_holdings' %}">保有・現金CSV</a> /
     <a href="{% url 'portfolio:export_diary' %}">売買日記CSV</a>
     <span class="pf-hint">証券会社CSVと突き合わせるための書き出し</span> / <a href="{% url 'portfolio:import_fix' %}">修正CSVの取り込み</a>
@@ -61,7 +61,7 @@
               {% endfor %}
             </select>{% else %}―{% endif %}</td>
           <td><input type="number" step="any" name="quantity" form="he{{ h.id }}"
-                     value="{{ h.cur.quantity|floatformat:'-4' }}" class="pf-reg-in">
+                     value="{% if h.product.category == 'crypto' %}{{ h.cur.quantity|floatformat:'-8u' }}{% else %}{{ h.cur.quantity|floatformat:'-4' }}{% endif %}" class="pf-reg-in">
               <span class="pf-reg-unit">{% if h.product %}{{ h.product.unit_label }}{% else %}株{% endif %}</span></td>
           <td><input type="number" step="any" name="avg_cost" form="he{{ h.id }}"
                      value="{{ h.cur.avg_cost|floatformat:'-4' }}" class="pf-reg-in"></td>
@@ -141,6 +141,8 @@
     </div>
   </div>
 
+  {% include "portfolio/_crypto_inventory.html" %}
+
   <div class="pf-grid2">
     <!-- 個別株 -->
     <div class="pf-card">
@@ -217,7 +219,7 @@
 
     <!-- 暗号資産（2026-09-05 追加。貴金属と同じ「銘柄を選んで数量・取得単価」方式） -->
     <div class="pf-card">
-      <h2>暗号資産を追加</h2>
+      <h2>暗号資産を個別登録（SOLなど）</h2>
       <form method="post" class="pf-frm">
         {% csrf_token %}
         <input type="hidden" name="form_id" value="crypto">
