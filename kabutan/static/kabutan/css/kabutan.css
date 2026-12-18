@@ -1,5 +1,5 @@
 /* kabutan — スイング候補スクリーナー（黒背景 + #1e90ff の共通トーン） */
-.kb-wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+.kb-wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px 48px; box-sizing:border-box; }
 .kb-wrap h1 { color: #1e90ff; }
 .kb-wrap h2 { color: #87cefa; border-bottom: 1px solid #1e90ff33; padding-bottom: 4px; margin-top: 28px; }
 .kb-sub { color: #9ca3af; }
@@ -21,7 +21,7 @@
 .kb-conds { list-style: none; margin: 0; padding: 0; color: #9ca3af; font-size: .85em; }
 .kb-conds li { padding: 1px 0; }
 
-.kb-table { width: 100%; border-collapse: collapse; color: #e5e7eb; }
+.kb-table { display:block; width: 100%; overflow-x:auto; border-collapse: collapse; color: #e5e7eb; }
 .kb-table th { color: #87cefa; text-align: left; border-bottom: 1px solid #1e90ff55; padding: 6px 8px; }
 .kb-table td { border-bottom: 1px solid #1f2937; padding: 6px 8px; }
 .kb-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -50,4 +50,12 @@
 @media (max-width: 600px) {
   .kb-cards { grid-template-columns: 1fr; }
   .kb-prices { gap: 10px; }
+}
+
+.kb-name{ overflow-wrap:anywhere; }
+.kb-rule summary{ min-height:40px; display:flex; align-items:center; }
+@media (max-width:600px){
+  .kb-wrap{ padding:0 10px 40px; }
+  .kb-wrap h1{ font-size:28px; line-height:1.35; }
+  .kb-card{ padding:12px; }
 }

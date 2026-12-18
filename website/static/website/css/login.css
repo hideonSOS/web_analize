@@ -6,11 +6,11 @@
 }
 .lg-form{ display:flex; flex-direction:column; gap:12px; }
 .lg-label{ font-size:12px; color:#93c5fd; text-align:left; }
-.lg-form input[type="password"]{
+.lg-form input[type="email"], .lg-form input[type="password"]{
   background:#0f172a; color:#e5e7eb; border:1px solid #334155;
-  border-radius:10px; padding:12px 14px; font-size:16px; outline:none;
+  box-sizing:border-box; width:100%; min-height:48px; border-radius:10px; padding:12px 14px; font-size:16px; outline:none;
 }
-.lg-form input[type="password"]:focus{
+.lg-form input[type="email"]:focus, .lg-form input[type="password"]:focus{
   border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.15), 0 0 14px rgba(59,130,246,.3);
 }
 .lg-form button{

@@ -1,4 +1,4 @@
-.feature{ padding:24px 16px 40px; max-width:720px; margin:0 auto; }
+.feature{ padding:24px 16px 40px; max-width:760px; margin:0 auto; box-sizing:border-box; }
 .feature-title{
   text-align:center;
   margin:24px 0;
@@ -23,3 +23,5 @@
   text-shadow:0 0 10px rgba(59,130,246,.8);
 }
 .feature-card .btn-link{ margin-top:16px; }
+
+@media (max-width:600px){ .feature-card{ padding:18px 14px; } .feature-title{ letter-spacing:2px; } }

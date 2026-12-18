@@ -1,5 +1,5 @@
 /* 逆張りトレード（/diary/contra/）。売買日記の diary.css の上に重ねる */
-.ct{ max-width:1000px; margin:0 auto; }
+.ct{ max-width:1100px; margin:0 auto; }
 .ct-link{ color:#1e90ff; text-decoration:none; }
 .ct-card{ background:#0b1220; border:1px solid #1f2937; border-radius:12px; padding:14px 16px; margin-bottom:16px; }
 .ct-card h2{ color:#1e90ff; font-size:16px; margin:0 0 10px; }
@@ -722,4 +722,14 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
   .hd-name{ grid-area:name; } .hd-shares{ grid-area:shares; } .hd-pnl{ grid-area:pnl; }
   .hd-px{ grid-area:px; font-size:12px; } .hd-val{ grid-area:val; text-align:right; font-size:12px; } .hd-bar{ grid-area:bar; height:12px; }
   .hd-bar i{ line-height:12px; }
+}
+
+/* レイアウト見直し（2026-12-18） */
+.ct-card h2{ line-height:1.45; }
+.ct-note, .ct-calc{ overflow-wrap:anywhere; }
+@media (max-width:600px){
+  .ct-card{ padding:13px 12px; }
+  .ct-tab{ min-height:40px; }
+  .ct-btn, .ct-close-btn{ min-height:44px; }
+  .ct input[type=number], .ct input[type=text], .ct input[type=date], .ct select, .ct textarea{ font-size:16px; }
 }

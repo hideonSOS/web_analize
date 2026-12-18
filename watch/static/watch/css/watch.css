@@ -1,5 +1,5 @@
 /* 監視（/watch/）。黒背景・#1e90ff のネオン見出し（他ページと同じ流儀） */
-.wt{ max-width:1000px; margin:0 auto; padding:16px 12px 40px; }
+.wt{ max-width:1100px; margin:0 auto; padding:16px 12px 40px; box-sizing:border-box; }
 .wt-title{ text-align:center; margin:16px 0 4px; font-size:clamp(22px,4.5vw,32px); letter-spacing:3px; color:#1e90ff;
   text-shadow:0 0 12px rgba(30,144,255,.9), 0 0 30px rgba(30,144,255,.4); }
 .wt-lead{ text-align:center; color:#9ca3af; font-size:13px; margin:0 0 18px; line-height:1.7; }
@@ -133,4 +133,9 @@
   .wt-edit-strip .wt-btn-sub{ padding:6px 10px; font-size:12px; }
   .wt-tick:nth-last-child(2) i{ display:none; }     /* 右端の目盛りは ::after の +30% と重なるので隠す */
   .wt-badge{ display:none; }                        /* 右上の大きな「到達」と重複するので隠す */
+}
+
+@media (max-width:600px){
+  .wt-add input[type="text"], .wt-add input[type="number"]{ font-size:16px; }
+  .wt-del{ min-width:36px; min-height:36px; }
 }

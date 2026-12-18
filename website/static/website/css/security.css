@@ -50,3 +50,9 @@
   background:none; border:1px solid #7c2d2d; border-radius:6px;
   color:#f87171; font-size:11px; padding:3px 10px; cursor:pointer;
 }
+
+@media (max-width:768px){
+  .sc-form input[type=text], .sc-pk input{ font-size:16px; min-height:44px; box-sizing:border-box; }
+  .sc-pk input{ width:min(240px,100%); }
+  .sc-del{ min-height:36px; }
+}

@@ -106,9 +106,15 @@ table { border-collapse: collapse; width: 100%; }
   .pr-head { break-after: avoid; }
 }
 @media (max-width: 600px) {
-  .pr-cover, .pr-trade { padding: 14px 10px; margin: 8px 0; }
+  .pr-cover, .pr-trade { padding: 14px 10px; margin: 8px 0; box-sizing:border-box; }
   .pr-kpis { grid-template-columns: 1fr; }
   .pr-feel td.txt { width: auto; }
+  /* 印刷用A4表をスマホ画面で開いても、右端が切れずに読めるようにする */
+  .pr-facts, .pr-index, .pr-feel { table-layout:fixed; }
+  .pr-facts th, .pr-facts td, .pr-index th, .pr-index td, .pr-feel th, .pr-feel td {
+    white-space:normal; overflow-wrap:anywhere; }
+  .pr-facts th { width:auto; }
+  .pr-title { font-size:15px; line-height:1.45; }
 }
 .pr-print { display: inline-block; padding: 4px 10px; border-radius: 6px; text-decoration: none; color: #fff !important; }
 .pr-print2 { background: #fff; color: #24292f; cursor: pointer; }

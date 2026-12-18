@@ -4,7 +4,16 @@
    PC/devtoolsのデバイスモードでは再現しないので気付きにくい） */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
-body { margin:0; font-family: sans-serif; background:#000; color:#fff; }
+body {
+  margin:0;
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP",sans-serif;
+  line-height:1.55;
+  background:#000; color:#fff;
+}
+/* 画像・図・コマンド例が画面幅を押し広げないようにする（各ページの意図的な横スクロールは維持） */
+img, svg, canvas, video { max-width:100%; }
+pre { max-width:100%; box-sizing:border-box; overflow-x:auto; }
+:focus-visible { outline:2px solid #38bdf8; outline-offset:2px; }
 /* サイト共通ヘッダーは body 直下の <header> のみを対象にする。
    ここを素の `header` セレクタにすると、売買日記カードなど各コンポーネントの
    <header> にも padding/background/height が漏れてレイアウトが壊れる
@@ -45,19 +54,21 @@ nav a.nav-logout { color:#6b7280; font-weight:normal; font-size:13px; }
     .ham-nav{
         margin:0;
         position:fixed;
-        width:100vw;
-        height:100%;
-        background:rgba(0,0,0,0.9);
+        inset:0;
+        width:auto;
+        height:auto;
+        box-sizing:border-box;
+        padding:72px 20px 28px;
+        overflow-y:auto;
+        background:rgba(0,0,0,0.94);
         display:flex;
-        justify-content:center;
+        justify-content:flex-start;
         align-items:center;
         flex-direction:column;
         z-index:1000;
         opacity:0;
         pointer-events:none;
         transition:opacity 0.5s;
-        top:0;
-        right:0;
     }
     .ham-nav ul{
         flex-direction:column;
@@ -68,13 +79,15 @@ nav a.nav-logout { color:#6b7280; font-weight:normal; font-size:13px; }
     .ham-btn{
         display: block;
         position: fixed;
-        top: 20px;
-        right: 20px;
-        width:40px;
-        height:40px;
+        top: 12px;
+        right: 12px;
+        width:44px;
+        height:44px;
         cursor:pointer;
-        background:transparent;
-        border:none;
+        /* スクロール後に本文へ重なっても読めるよう、半透明の黒地を敷く */
+        background:rgba(0,0,0,.78);
+        border:1px solid rgba(30,144,255,.45);
+        border-radius:10px;
         z-index: 1001; /* メニュー(.ham-nav z-index:1000)より上にして閉じるボタンを押せるようにする */
     }
 
@@ -83,7 +96,7 @@ nav a.nav-logout { color:#6b7280; font-weight:normal; font-size:13px; }
         height:3px;
         border:1px solid #1e90ff;
         position:absolute;
-        left:5px;
+        left:6px;
         background-color:#1e90ff;
     }
     .ham-nav.active{opacity: 1; pointer-events:auto;}
@@ -102,9 +115,9 @@ nav a.nav-logout { color:#6b7280; font-weight:normal; font-size:13px; }
         transition:opacity 0.3s;
     }
 
-    .ham-btn span:nth-of-type(1){top:10px;}
+    .ham-btn span:nth-of-type(1){top:12px;}
     .ham-btn span:nth-of-type(2){top:20px;}
-    .ham-btn span:nth-of-type(3){top:30px;}
+    .ham-btn span:nth-of-type(3){top:28px;}
 }
 
 
@@ -129,4 +142,20 @@ nav ul.nav-main{ display:flex; gap:0; align-items:center; flex-wrap:wrap; row-ga
   .nav-group > ul{ flex-direction:column; gap:16px; }
   .nav-group + .nav-group{ border-left:none; margin-left:0; padding-left:0; }
   .nav-group-etc{ margin-left:0; }
+}
+
+/* 769〜1180px（小さいPC・横向きタブレット）では、グループの区切りを残したまま1行に収める */
+@media (min-width:769px) and (max-width:1180px){
+  body > header{ padding:14px 14px 0; }
+  nav{ margin:8px -14px 0; padding:8px 14px; }
+  .nav-group{ gap:7px; }
+  .nav-group > ul{ gap:9px; }
+  .nav-group + .nav-group{ margin-left:10px; padding-left:10px; }
+  nav a{ font-size:14px; white-space:nowrap; }
+  .nav-cap{ display:none; }
+}
+@media (max-width:768px){
+  .ham-nav a{ display:inline-flex; align-items:center; min-height:44px; padding:0 8px; }
+  nav ul.nav-main{ gap:18px; }
+  .nav-group > ul{ gap:4px; }
 }

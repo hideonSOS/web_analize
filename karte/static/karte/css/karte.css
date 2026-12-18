@@ -1,4 +1,4 @@
-.kt{ padding:16px 12px 40px; max-width:900px; margin:0 auto; }
+.kt{ padding:16px 12px 40px; max-width:1020px; margin:0 auto; box-sizing:border-box; }
 .kt-title{
   text-align:center; margin:20px 0 8px;
   font-size:clamp(22px,4.5vw,32px); letter-spacing:3px; color:#1e90ff;
@@ -30,7 +30,7 @@
 .kt-stock-item:hover{ background:rgba(59,130,246,.18); }
 
 /* カルテ一覧 */
-.kt-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:12px; }
+.kt-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:12px; }
 .kt-card{
   display:block; text-decoration:none;
   border:1px solid #1f2937; background:#0b1220; border-radius:12px; padding:14px 16px;
@@ -405,3 +405,14 @@
 .kt-dp-notes li{ margin:2px 0; }
 .kt-dp-h{ font-size:11px; color:#a78bfa; }
 .kt-dp-c{ color:#c4b5fd; }
+
+/* レイアウト見直し（2026-12-18） */
+.kt input[type="date"]{ background:#0f172a; color:#e5e7eb; border:1px solid #334155;
+  border-radius:8px; padding:9px 11px; font-size:14px; color-scheme:dark; }
+.kt-card-name{ line-height:1.45; overflow-wrap:anywhere; }
+@media (max-width:600px){
+  .kt{ padding:12px 10px 36px; }
+  .kt-grid{ gap:10px; }
+  .kt input[type="date"]{ width:min(220px,100%); box-sizing:border-box; font-size:16px; }
+  .kt-dip-bar{ flex-basis:72px; }
+}

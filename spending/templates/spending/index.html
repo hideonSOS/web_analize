@@ -232,7 +232,7 @@
     <div class="pf-grid2">
       <div>
         <div class="sp-sec-title">Zaim と e-navi の突合</div>
-        <table class="pf-table num">
+        <table class="pf-table num sp-health-table">
           {% for r in reconcile_rows %}
           <tr><td>{{ r.label }}</td><td>{{ r.n }}件</td></tr>
           {% empty %}
@@ -242,7 +242,7 @@
       </div>
       <div>
         <div class="sp-sec-title">集計から除外した行</div>
-        <table class="pf-table num">
+        <table class="pf-table num sp-health-table">
           {% for r in exclusion_rows %}
           <tr><td>{{ r.label }}</td><td>{{ r.n }}件</td><td>¥{{ r.total|intcomma }}</td></tr>
           {% empty %}

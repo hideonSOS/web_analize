@@ -1,5 +1,5 @@
 /* 資産ダッシュボード・登録ページ共通（モック準拠の配色） */
-.pf-wrap{ max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+.pf-wrap{ max-width:1240px; margin:0 auto; padding:20px 16px 60px; box-sizing:border-box; }
 .pf-wrap .num{ font-variant-numeric:tabular-nums; }
 .pf-pos{ color:#4ade80; }
 .pf-neg{ color:#f87171; }
@@ -10,11 +10,11 @@
 .pf-sub{ margin:0 0 18px; color:#87cefa; font-size:13px; }
 
 .pf-card{ background:#0b1220; border:1px solid #1e3a5f; border-radius:12px;
-  padding:16px; margin-bottom:16px; }
+  padding:18px; margin-bottom:16px; }
 .pf-card h2{ margin:0 0 12px; font-size:13px; font-weight:bold; letter-spacing:1.5px;
   color:#87cefa; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.pf-card h2 .pf-hint{ margin-left:auto; font-size:10px; font-weight:normal;
-  color:#6b7280; border:1px solid #334155; border-radius:999px; padding:1px 8px; white-space:nowrap; }
+.pf-card h2 .pf-hint{ margin-left:auto; font-size:11px; font-weight:normal; line-height:1.5;
+  color:#9ca3af; border:1px solid #334155; border-radius:999px; padding:2px 9px; white-space:normal; max-width:min(720px,100%); box-sizing:border-box; }
 /* スマホでは長い説明ピルを折り返す（nowrapのままだとカード外に切れて読めない） */
 @media (max-width:768px){
   .pf-card h2 .pf-hint{ white-space:normal; margin-left:0; flex-basis:100%; width:fit-content; }
@@ -26,13 +26,13 @@
 /* ── サマリー ── */
 .pf-hero{ display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; }
 .pf-hero .k{ font-size:12px; color:#6b7280; letter-spacing:1px; }
-.pf-hero .total{ font-size:38px; font-weight:bold; line-height:1.1; }
-@media (max-width:768px){ .pf-hero .total{ font-size:30px; } }
+.pf-hero .total{ font-size:clamp(30px,4vw,42px); font-weight:bold; line-height:1.1; font-variant-numeric:tabular-nums; }
+@media (max-width:768px){ .pf-hero .total{ font-size:clamp(27px,8vw,34px); } .pf-card{ padding:14px; } }
 .pf-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
 @media (max-width:768px){ .pf-chips{ margin-left:0; } }
 .pf-chip{ background:#0f172a; border:1px solid #334155; border-radius:10px;
-  padding:8px 12px; min-width:104px; }
-.pf-chip .k{ font-size:10px; color:#6b7280; letter-spacing:1px; }
+  padding:8px 12px; min-width:104px; box-sizing:border-box; }
+.pf-chip .k{ font-size:11px; color:#9ca3af; letter-spacing:1px; }
 .pf-chip .v{ font-size:15px; font-weight:bold; margin-top:2px; }
 
 /* ── 資産配分（ドーナツ） ── */
@@ -90,7 +90,7 @@
             mask-image:linear-gradient(to right, #000 92%, transparent); }
 }
 table.pf-table{ width:100%; border-collapse:collapse; font-size:13px; min-width:560px; }
-table.pf-table th{ font-size:10px; color:#6b7280; letter-spacing:1px; font-weight:normal;
+table.pf-table th{ font-size:11px; color:#9ca3af; letter-spacing:1px; font-weight:normal;
   text-align:right; padding:4px 6px; border-bottom:1px solid #1e3a5f; white-space:nowrap; }
 table.pf-table th:first-child{ text-align:left; }
 table.pf-table td{ padding:8px 6px; border-bottom:1px solid #111827; text-align:right; white-space:nowrap; }
@@ -357,15 +357,15 @@ table.pf-reg-table, table.pf-reg-table td:first-child{ font-size:16px; }
 .pf-reg-group:first-child{ padding-top:4px; }
 .pf-reg-group span{ margin-left:10px; font-size:13px; font-weight:normal; color:#6b7280; }
 table.pf-reg-table{ table-layout:fixed; min-width:1100px; }
-table.pf-reg-table col.c-name{ width:19%; }
+table.pf-reg-table col.c-name{ width:22%; }
 table.pf-reg-table col.c-acct{ width:13%; }
-table.pf-reg-table col.c-style{ width:10%; }
-table.pf-reg-table col.c-qty{ width:19%; }
+table.pf-reg-table col.c-style{ width:11%; }
+table.pf-reg-table col.c-qty{ width:18%; }
 table.pf-reg-table col.c-cost{ width:14%; }
 table.pf-reg-table col.c-date{ width:8%; }
-table.pf-reg-table col.c-ops{ width:11%; }
-table.pf-reg-table col.c-diary{ width:6%; }
-table.pf-reg-table .pf-reg-sel{ max-width:100%; }
+table.pf-reg-table col.c-ops{ width:9%; }
+table.pf-reg-table col.c-diary{ width:5%; }
+table.pf-reg-table .pf-reg-sel{ width:100%; max-width:100%; box-sizing:border-box; }
 /* 表ごとの見出し色: 積立=シアン・成長=緑・区分なし=黄 */
 table.pf-reg-tsumitate th{ color:#22d3ee; box-shadow:inset 0 -2px 0 #155e75; }
 table.pf-reg-growth th{ color:#22c55e; box-shadow:inset 0 -2px 0 #14532d; }
@@ -388,8 +388,9 @@ tr.pf-reg-saved td{ animation:pfRegSaved 1.4s ease-out; }
 /* いま開いているページはグレーアウト（押せない）。ほかは緑のまま */
 .pf-subnav .pf-nav-btn.is-current{ background:#1f2937; border-color:#374151; color:#6b7280; box-shadow:none; cursor:default; }
 @media (max-width:520px){
-  .pf-subnav{ display:grid; grid-template-columns:1fr 1fr; }
-  .pf-subnav .pf-nav-btn{ width:auto; }
+  /* 3個なら1行、4個なら3+1ではなく押しやすい幅を保つ。2個なら半分ずつ */
+  .pf-subnav{ gap:8px; }
+  .pf-subnav .pf-nav-btn{ flex:1 1 30%; width:auto; min-width:0; padding:10px 2px; font-size:13px; }
 }
 .dv-tools{ text-align:right; font-size:11px; color:#6b7280; margin:-8px 0 12px; }
 .dv-kpi .s em{ font-style:normal; }

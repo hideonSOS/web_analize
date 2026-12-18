@@ -254,3 +254,11 @@ table.sp-tx-table .sp-tx-flag{ font-weight:normal; margin-left:8px; }
 table.sp-tx-table .sp-tx-items{ display:inline-block; margin:0 0 0 8px; }
 table.sp-tx-table .sp-tx-items[open]{ display:block; white-space:normal; margin:4px 0 0; }
 table.sp-tx-table td:first-child + td .sp-sub{ margin-top:3px; }
+
+/* データ健全性の2〜3列だけの表は、半分幅のカード内でも横スクロールさせない */
+table.sp-health-table{ min-width:0; }
+table.sp-health-table td{ white-space:normal; }
+@media (max-width:768px){
+  .sp-bar-row{ grid-template-columns:88px minmax(0,1fr) 92px; }
+  .sp-btn-sub, .sp-btn-danger{ min-height:40px; }
+}

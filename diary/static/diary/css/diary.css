@@ -1,4 +1,4 @@
-.dy{ padding:16px 12px 40px; max-width:800px; margin:0 auto; }
+.dy{ padding:16px 12px 40px; max-width:920px; margin:0 auto; box-sizing:border-box; }
 .dy-title{
   text-align:center;
   margin:20px 0 8px;
@@ -417,3 +417,30 @@
 .dy-fix-sel{ background:#0b1220; border:1px solid #334155; border-radius:8px; color:#e5e7eb; padding:7px 9px; font-size:14px; }
 
 .dy-addon{ background:rgba(34,211,238,.15); color:#67e8f9; border-color:#22d3ee; }
+
+/* レイアウト見直し（2026-12-18）: 狭いスマホでも操作部が画面外へ出ないようにする */
+.dy-filter{ min-width:0; }
+.dy-filter select, .dy-filter input{ min-width:0; }
+.dy-filter input{ flex:1 1 140px; }
+.lo-actions form, .lo-actions label{ min-width:0; }
+.lo-actions input{ box-sizing:border-box; max-width:100%; }
+@media (max-width:600px){
+  .dy{ padding:12px 10px 36px; }
+  .dy-title{ margin-top:10px; }
+  .dy-stats{ gap:6px; margin-bottom:12px; }
+  .dy-stat{ flex:1 1 0; padding:7px 6px; }
+  .dy-toolbar{ gap:8px; margin-bottom:12px; }
+  .dy-new-btn, .dy-contra-btn{ min-height:44px; display:inline-flex; align-items:center; justify-content:center; }
+  .dy-new-btn{ flex:0 0 auto; padding:10px 12px; }
+  .dy-contra-btn{ flex:1 1 190px; text-align:center; font-size:13px; line-height:1.4; padding:8px 10px; }
+  .dy-view-toggle{ flex:0 0 auto; }
+  .dy-view-toggle a{ min-height:44px; display:inline-flex; align-items:center; box-sizing:border-box; }
+  .dy-filter{ flex:1 1 100%; display:grid; grid-template-columns:104px minmax(0,1fr) auto; }
+  .dy-filter select, .dy-filter input, .dy-filter button{ min-height:44px; font-size:16px; box-sizing:border-box; }
+  .lo-actions form{ flex-basis:100%; }
+  .lo-actions label{ flex:1 1 0; }
+  .lo-actions input{ width:100%; font-size:16px; }
+  .lo-fill input{ width:100%; }
+  .lo-actions button{ min-height:44px; }
+  .dy-card{ padding:14px; padding-bottom:42px; }
+}

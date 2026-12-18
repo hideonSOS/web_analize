@@ -5,7 +5,7 @@
 /* ---- 最新値チップ（基準値との照合） ---- */
 .mac-chips{
   display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));
-  gap:10px; max-width:960px; margin:0 auto 22px;
+  gap:10px; max-width:1120px; margin:0 auto 22px;
 }
 .mac-chip{
   border-radius:10px; padding:10px 14px;
@@ -53,13 +53,13 @@
 .mac-corr-warn td:nth-child(2){ color:#facc15; font-weight:700; }
 
 /* ---- セクション ---- */
-.mac-sec{ max-width:960px; margin:0 auto 26px; }
+.mac-sec{ max-width:1120px; margin:0 auto 26px; }
 .mac-sec h2{
   color:#1e90ff; font-size:16px; margin:0 0 6px;
   border-bottom:1px solid #1e3a5f; padding-bottom:4px;
 }
 .mac-desc{ color:#9ca3af; font-size:12.5px; line-height:1.7; margin:0 0 8px; }
-.mac-chart{ width:100%; height:340px; }
+.mac-chart{ width:100%; height:clamp(260px,42vh,380px); }
 
 /* ---- 学習コンテンツ ---- */
 .mac-learn h3{ color:#e5e7eb; font-size:13.5px; margin:18px 0 6px; }
@@ -82,3 +82,9 @@
   .mac-table th{ width:6.5em; }
 }
 .mac-stale{ margin:0 0 14px; padding:10px 14px; border:1px solid #b91c1c; border-radius:10px; background:rgba(185,28,28,.12); color:#fecaca; font-size:13px; line-height:1.6; }
+
+.mac-desc, .mac-learn p{ overflow-wrap:anywhere; }
+@media (max-width:768px){
+  .mac-chip-value{ font-size:20px; }
+  .mac-form-row select, .mac-form-inline select{ max-width:100%; min-height:40px; font-size:16px; }
+}
