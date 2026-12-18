@@ -39,7 +39,7 @@
 
   <div class="pf-card">
     <div class="rv-head"><span class="rv-label gain">売却益狙い</span>
-      <span class="rv-note">含み損益率のよい順。1年以上保有して含み損の行は赤背景</span></div>
+      <span class="rv-note">含み損益額（円）の大きい順。1年以上保有して含み損の行は赤背景</span></div>
     {% for i in gain_items %}
     <div class="rv-row{% if i.stale %} stale{% endif %}">
       <div>
@@ -48,15 +48,16 @@
           <span>{{ i.quantity|floatformat:"-2" }}株</span>{% include 'portfolio/_review_first_date.html' %}</div>
       </div>
       <div class="rv-track"><div class="rv-fill {% if i.pnl_pct >= 0 %}pos{% else %}neg{% endif %}" style="width:{{ i.bar|floatformat:1 }}%"></div></div>
-      <div class="rv-val {% if i.pnl_pct >= 0 %}pf-pos{% else %}pf-neg{% endif %}">
-        {% if i.pnl_pct is not None %}{{ i.pnl_pct|floatformat:1 }}%{% else %}—{% endif %}</div>
+      <div class="rv-val {% if i.pnl_jpy >= 0 %}pf-pos{% else %}pf-neg{% endif %}">
+        {% if i.pnl_jpy is not None %}{% if i.pnl_jpy >= 0 %}+{% endif %}¥{{ i.pnl_jpy|floatformat:0|intcomma }}
+          <small>{{ i.pnl_pct|floatformat:1 }}%</small>{% else %}—{% endif %}</div>
     </div>
     {% empty %}<p class="rv-note">売却益狙いの保有がありません。</p>{% endfor %}
   </div>
 
   <div class="pf-card">
     <div class="rv-head"><span class="rv-label div">配当狙い</span>
-      <span class="rv-note">利回り（取得単価ベース）のよい順。株価損益は見ない</span></div>
+      <span class="rv-note">年間受取見込み（税引後）の大きい順。株価損益は見ない</span></div>
     {% for i in div_items %}
     <div class="rv-row">
       <div>
@@ -65,8 +66,7 @@
           <span>{{ i.quantity|floatformat:"-2" }}株</span>{% include 'portfolio/_review_first_date.html' %}</div>
       </div>
       <div class="rv-track"><div class="rv-fill div" style="width:{{ i.bar|floatformat:1 }}%"></div></div>
-      <div class="rv-val">{% if i.div and i.div.yield_cost %}{{ i.div.yield_cost|floatformat:2 }}%
-          <small>現在値 {% if i.div.yield_now %}{{ i.div.yield_now|floatformat:2 }}%{% else %}—{% endif %}</small>
+      <div class="rv-val">{% if i.div and i.div.annual_net_jpy %}¥{{ i.div.annual_net_jpy|floatformat:0|intcomma }}<small>/年・利回り {% if i.div.yield_cost %}{{ i.div.yield_cost|floatformat:2 }}%{% else %}—{% endif %}</small>
         {% else %}—<small>配当データなし</small>{% endif %}</div>
     </div>
     {% empty %}<p class="rv-note">配当狙いの保有がありません。</p>{% endfor %}

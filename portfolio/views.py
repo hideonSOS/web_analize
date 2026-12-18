@@ -1210,28 +1210,32 @@ def review(request):
         else:
             period = f'{days // 365}年{(days % 365) // 30}か月'
         pnl_pct = None
+        pnl_jpy = None
         if s.close and r['avg_cost']:
             pnl_pct = (s.close / r['avg_cost'] - 1) * 100
+            rate = fx if (s.country == 'US' and fx) else 1.0
+            pnl_jpy = (s.close - r['avg_cost']) * r['quantity'] * rate
         is_div = r.get('style') == _D.DIV_STYLE
         items.append({
             'stock': s, 'quantity': r['quantity'], 'avg_cost': r['avg_cost'],
             'style': r.get('style') or '', 'first': first, 'source': source,
-            'period': period, 'days': days, 'pnl_pct': pnl_pct,
+            'period': period, 'days': days, 'pnl_pct': pnl_pct, 'pnl_jpy': pnl_jpy,
             'is_div': is_div, 'div': div.get(s.code),
             'stale': (not is_div and days is not None and days >= 365
                       and pnl_pct is not None and pnl_pct < 0),
         })
-    # 配当狙いと売却益狙い（配当狙い以外）は分けて表示し、どちらも成績のよい順（降順）に並べる。
-    # 横棒グラフの長さは各グループの最大値に対する割合（2026-12-18 ユーザー指示）
+    # 配当狙いと売却益狙い（配当狙い以外）は分けて表示し、どちらも金額の大きい順（降順）に並べる。
+    # 率だけだと少額銘柄が最下位に居座って判断に資さないため金額ベース（2026-12-18 ユーザー指示）。
+    # 売却益=含み損益額（円）、配当=年間受取見込み（税引後・円）。棒はグループ内最大金額比
     gain = sorted((i for i in items if not i['is_div']),
-                  key=lambda x: -(x['pnl_pct'] if x['pnl_pct'] is not None else -1e9))
+                  key=lambda x: -(x['pnl_jpy'] if x['pnl_jpy'] is not None else -1e18))
     divs = sorted((i for i in items if i['is_div']),
-                  key=lambda x: -((x['div'] or {}).get('yield_cost') or 0))
-    gmax = max((abs(i['pnl_pct']) for i in gain if i['pnl_pct'] is not None), default=0) or 1
+                  key=lambda x: -((x['div'] or {}).get('annual_net_jpy') or 0))
+    gmax = max((abs(i['pnl_jpy']) for i in gain if i['pnl_jpy'] is not None), default=0) or 1
     for i in gain:
-        i['bar'] = abs(i['pnl_pct']) / gmax * 100 if i['pnl_pct'] is not None else 0
-    dmax = max((((i['div'] or {}).get('yield_cost') or 0) for i in divs), default=0) or 1
+        i['bar'] = abs(i['pnl_jpy']) / gmax * 100 if i['pnl_jpy'] is not None else 0
+    dmax = max((((i['div'] or {}).get('annual_net_jpy') or 0) for i in divs), default=0) or 1
     for i in divs:
-        i['bar'] = ((i['div'] or {}).get('yield_cost') or 0) / dmax * 100
+        i['bar'] = ((i['div'] or {}).get('annual_net_jpy') or 0) / dmax * 100
     return _render(request, 'portfolio/review.html',
                    {'gain_items': gain, 'div_items': divs})
