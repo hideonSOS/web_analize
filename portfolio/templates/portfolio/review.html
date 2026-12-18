@@ -9,6 +9,7 @@
 .rv-label.gain{background:rgba(34,197,94,.18);color:#4ade80;border:2px solid #22c55e;}
 .rv-label.div{background:rgba(56,189,248,.16);color:#38bdf8;border:2px solid #38bdf8;}
 .rv-note{font-size:15px;color:#9ca3af;}
+.rv-frame{font-size:20px;font-weight:800;color:#e5e7eb;border:2px solid #64748b;border-radius:12px;padding:7px 18px;}
 .rv-row{display:grid;grid-template-columns:minmax(240px,340px) 1fr 150px;gap:18px;align-items:center;
   padding:14px 10px;border-bottom:1px solid rgba(148,163,184,.16);}
 .rv-row.stale{background:rgba(239,68,68,.12);border-radius:10px;}
@@ -37,39 +38,30 @@
   {% include 'portfolio/_subnav.html' with current='review' %}
   {% for msg in messages %}<div class="pf-msg">{{ msg }}</div>{% endfor %}
 
+  {% for sec in sections %}
   <div class="pf-card">
-    <div class="rv-head"><span class="rv-label gain">売却益狙い</span>
-      <span class="rv-note">含み損益額（円）の大きい順。1年以上保有して含み損の行は赤背景</span></div>
-    {% for i in gain_items %}
+    <div class="rv-head"><span class="rv-label {{ sec.kind }}">{{ sec.title }}</span>
+      <span class="rv-frame">{{ sec.frame_label }}</span>
+      <span class="rv-note">{% if sec.kind == 'div' %}年間受取見込み（税引後）の大きい順{% else %}含み損益額（円）の大きい順。1年以上保有して含み損の行は赤背景{% endif %}</span></div>
+    {% for i in sec.items %}
     <div class="rv-row{% if i.stale %} stale{% endif %}">
       <div>
         <div class="rv-name">{{ i.stock.display_code }} {{ i.stock.name|truncatechars:22 }}</div>
-        <div class="rv-sub"><span>{{ i.style|default:'スタイル未設定' }}</span><span>保有 {{ i.period }}</span>
-          <span>{{ i.quantity|floatformat:"-2" }}株</span>{% include 'portfolio/_review_first_date.html' %}</div>
+        <div class="rv-sub"><span>{{ i.account_label }}</span>
+          <span>{% if sec.kind == 'div' %}配当狙い{% else %}{{ i.style|default:'スタイル未設定' }}{% endif %}</span>
+          <span>保有 {{ i.period }}</span><span>{{ i.quantity|floatformat:"-2" }}株</span>
+          {% include 'portfolio/_review_first_date.html' %}</div>
       </div>
-      <div class="rv-track"><div class="rv-fill {% if i.pnl_pct >= 0 %}pos{% else %}neg{% endif %}" style="width:{{ i.bar|floatformat:1 }}%"></div></div>
-      <div class="rv-val {% if i.pnl_jpy >= 0 %}pf-pos{% else %}pf-neg{% endif %}">
-        {% if i.pnl_jpy is not None %}{% if i.pnl_jpy >= 0 %}+{% endif %}¥{{ i.pnl_jpy|floatformat:0|intcomma }}
-          <small>{{ i.pnl_pct|floatformat:1 }}%</small>{% else %}—{% endif %}</div>
+      <div class="rv-track"><div class="rv-fill {% if sec.kind == 'div' %}div{% elif i.pnl_jpy >= 0 %}pos{% else %}neg{% endif %}" style="width:{{ i.bar|floatformat:1 }}%"></div></div>
+      <div class="rv-val {% if sec.kind != 'div' %}{% if i.pnl_jpy >= 0 %}pf-pos{% else %}pf-neg{% endif %}{% endif %}">
+        {% if sec.kind == 'div' %}
+          {% if i.annual_net_jpy %}¥{{ i.annual_net_jpy|floatformat:0|intcomma }}<small>/年・利回り {% if i.yield_cost %}{{ i.yield_cost|floatformat:2 }}%{% else %}—{% endif %}</small>
+          {% else %}—<small>配当データなし</small>{% endif %}
+        {% elif i.pnl_jpy is not None %}{% if i.pnl_jpy >= 0 %}+{% endif %}¥{{ i.pnl_jpy|floatformat:0|intcomma }}<small>{{ i.pnl_pct|floatformat:1 }}%</small>
+        {% else %}—{% endif %}</div>
     </div>
-    {% empty %}<p class="rv-note">売却益狙いの保有がありません。</p>{% endfor %}
+    {% empty %}<p class="rv-note">この区分の保有がありません。</p>{% endfor %}
   </div>
-
-  <div class="pf-card">
-    <div class="rv-head"><span class="rv-label div">配当狙い</span>
-      <span class="rv-note">年間受取見込み（税引後）の大きい順。株価損益は見ない</span></div>
-    {% for i in div_items %}
-    <div class="rv-row">
-      <div>
-        <div class="rv-name">{{ i.stock.display_code }} {{ i.stock.name|truncatechars:22 }}</div>
-        <div class="rv-sub"><span>配当狙い</span><span>保有 {{ i.period }}</span>
-          <span>{{ i.quantity|floatformat:"-2" }}株</span>{% include 'portfolio/_review_first_date.html' %}</div>
-      </div>
-      <div class="rv-track"><div class="rv-fill div" style="width:{{ i.bar|floatformat:1 }}%"></div></div>
-      <div class="rv-val">{% if i.div and i.div.annual_net_jpy %}¥{{ i.div.annual_net_jpy|floatformat:0|intcomma }}<small>/年・利回り {% if i.div.yield_cost %}{{ i.div.yield_cost|floatformat:2 }}%{% else %}—{% endif %}</small>
-        {% else %}—<small>配当データなし</small>{% endif %}</div>
-    </div>
-    {% empty %}<p class="rv-note">配当狙いの保有がありません。</p>{% endfor %}
-  </div>
+  {% endfor %}
 </div>
 {% endblock %}

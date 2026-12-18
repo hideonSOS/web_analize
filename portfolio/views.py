@@ -1159,7 +1159,8 @@ def review(request):
     from diary.models import DiaryEntry
 
     from . import dividends as _D
-    from .services import current_stock_holdings, latest_fx_rate
+    from .services import (current_stock_holdings, latest_fx_rate,
+                           register_current_values)
 
     if request.method == 'POST' and request.POST.get('form_id') == 'first_date':
         code = request.POST.get('stock_code', '')
@@ -1187,9 +1188,31 @@ def review(request):
         if cur is None or h.first_acquired_date < cur:
             manual_first[h.stock_id] = h.first_acquired_date
 
+    # NISA枠（楽天）と課税枠（moomoo・SBI）を分けるため、銘柄合算ではなく保有行単位で作る
+    # （2026-12-18 ユーザー指示。楽天の個別株はNISA、moomoo・SBIは課税枠）
+    holdings = list(Holding.objects.filter(stock__isnull=False).select_related('stock'))
+    values, diary_only = register_current_values(holdings)
+    account_label = {'積立投資枠': '楽天NISA・積立', '成長投資枠': '楽天NISA・成長',
+                     'Moo': 'moomoo・課税', 'SBI': 'SBI・課税', '楽天': '楽天・課税'}
+    raw_rows = []
+    for h in holdings:
+        v = values[h.pk]
+        if v['quantity'] <= 0:
+            continue
+        raw_rows.append({'stock': h.stock, 'quantity': v['quantity'],
+                         'avg_cost': v['avg_cost'], 'style': h.style or '',
+                         'account': h.account,
+                         'account_label': account_label.get(h.account, h.account or '口座未設定'),
+                         'frame': 'nisa' if h.account in _D.NISA_ACCOUNTS else
+                                  ('taxable' if h.account in ('Moo', 'SBI', '楽天') else 'unknown')})
+    for d in diary_only:
+        raw_rows.append({'stock': d['stock'], 'quantity': d['quantity'],
+                         'avg_cost': d['avg_cost'], 'style': '', 'account': '',
+                         'account_label': '日記のみ・口座未設定', 'frame': 'unknown'})
+
     today = timezone.localdate()
     items = []
-    for r in rows:
+    for r in raw_rows:
         s = r['stock']
         if s is None:
             continue
@@ -1221,21 +1244,51 @@ def review(request):
             'style': r.get('style') or '', 'first': first, 'source': source,
             'period': period, 'days': days, 'pnl_pct': pnl_pct, 'pnl_jpy': pnl_jpy,
             'is_div': is_div, 'div': div.get(s.code),
+            'account_label': r['account_label'], 'frame': r['frame'],
             'stale': (not is_div and days is not None and days >= 365
                       and pnl_pct is not None and pnl_pct < 0),
         })
     # 配当狙いと売却益狙い（配当狙い以外）は分けて表示し、どちらも金額の大きい順（降順）に並べる。
     # 率だけだと少額銘柄が最下位に居座って判断に資さないため金額ベース（2026-12-18 ユーザー指示）。
     # 売却益=含み損益額（円）、配当=年間受取見込み（税引後・円）。棒はグループ内最大金額比
-    gain = sorted((i for i in items if not i['is_div']),
-                  key=lambda x: -(x['pnl_jpy'] if x['pnl_jpy'] is not None else -1e18))
-    divs = sorted((i for i in items if i['is_div']),
-                  key=lambda x: -((x['div'] or {}).get('annual_net_jpy') or 0))
-    gmax = max((abs(i['pnl_jpy']) for i in gain if i['pnl_jpy'] is not None), default=0) or 1
-    for i in gain:
-        i['bar'] = abs(i['pnl_jpy']) / gmax * 100 if i['pnl_jpy'] is not None else 0
-    dmax = max((((i['div'] or {}).get('annual_net_jpy') or 0) for i in divs), default=0) or 1
-    for i in divs:
-        i['bar'] = ((i['div'] or {}).get('annual_net_jpy') or 0) / dmax * 100
-    return _render(request, 'portfolio/review.html',
-                   {'gain_items': gain, 'div_items': divs})
+    for i in items:
+        d = i['div']
+        if d and d.get('dps'):
+            s = i['stock']
+            tax = _D.TAX[(s.country if s.country in ('JP', 'US') else 'US',
+                          i['frame'] == 'nisa')]
+            rate = fx if (s.country == 'US' and fx) else 1.0
+            i['annual_net_jpy'] = d['dps'] * i['quantity'] * rate * (1 - tax)
+            i['yield_cost'] = (d['dps'] / i['avg_cost'] * 100) if i['avg_cost'] else None
+        else:
+            i['annual_net_jpy'] = None
+            i['yield_cost'] = None
+
+    def section(is_div, frame):
+        sel = [i for i in items if i['is_div'] == is_div and i['frame'] == frame]
+        key = (lambda x: -(x['annual_net_jpy'] or 0)) if is_div else \
+              (lambda x: -(x['pnl_jpy'] if x['pnl_jpy'] is not None else -1e18))
+        sel.sort(key=key)
+        mx = max((abs((i['annual_net_jpy'] if is_div else i['pnl_jpy']) or 0)
+                  for i in sel), default=0) or 1
+        for i in sel:
+            v = i['annual_net_jpy'] if is_div else i['pnl_jpy']
+            i['bar'] = abs(v) / mx * 100 if v is not None else 0
+        return sel
+
+    sections = [
+        {'kind': 'gain', 'frame': 'nisa', 'title': '売却益狙い',
+         'frame_label': 'NISA枠（楽天証券）', 'items': section(False, 'nisa')},
+        {'kind': 'gain', 'frame': 'taxable', 'title': '売却益狙い',
+         'frame_label': '課税枠（moomoo・SBI）', 'items': section(False, 'taxable')},
+        {'kind': 'div', 'frame': 'nisa', 'title': '配当狙い',
+         'frame_label': 'NISA枠（楽天証券）', 'items': section(True, 'nisa')},
+        {'kind': 'div', 'frame': 'taxable', 'title': '配当狙い',
+         'frame_label': '課税枠（moomoo・SBI）', 'items': section(True, 'taxable')},
+    ]
+    unknown = section(False, 'unknown') + section(True, 'unknown')
+    if unknown:
+        sections.append({'kind': 'gain', 'frame': 'unknown', 'title': '口座未設定',
+                         'frame_label': '資産登録で口座区分を設定してください',
+                         'items': unknown})
+    return _render(request, 'portfolio/review.html', {'sections': sections})
