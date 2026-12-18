@@ -954,3 +954,82 @@ def dividends(request):
     data['fx_date'] = fx_date
     data['style_name'] = D.DIV_STYLE
     return render(request, 'portfolio/dividends.html', data)
+
+
+# ── 棚卸し用CSV書き出し（2026-12-18 ユーザー依頼） ──
+# 証券会社の保有・取引履歴CSVと突き合わせるため、サイト側の登録内容を
+# そのままCSVで出す。読み取り専用で、データは一切変更しない。
+import csv as _csv
+
+from django.contrib.auth.decorators import login_required as _login_required
+from django.http import HttpResponse as _HttpResponse
+
+
+def _csv_response(filename, header, rows):
+    resp = _HttpResponse(content_type='text/csv; charset=utf-8')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    resp.write('\ufeff')  # Excelで開いても文字化けしないようBOM付き
+    writer = _csv.writer(resp)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return resp
+
+
+@_login_required
+def export_holdings_csv(request):
+    """保有（棚卸し登録）＋現金の書き出し。数量・単価は日記反映後の「いま」の値も併記する。"""
+    from .services import cash_balance
+
+    setting = PortfolioSetting.get()
+    holdings = list(Holding.objects.select_related('stock', 'product'))
+    values, diary_only = register_current_values(holdings, setting)
+    rows = []
+    for h in holdings:
+        if h.stock_id:
+            kind = '国内株式' if h.stock.country == 'JP' else '米国株式'
+            code, name = h.stock.display_code, h.stock.name
+        else:
+            kind = h.product.get_category_display()
+            code, name = '', h.product.name
+        v = values.get(h.pk, {})
+        rows.append([kind, code, name, h.account, h.quantity, h.avg_cost,
+                     v.get('quantity', h.quantity), v.get('avg_cost', h.avg_cost),
+                     h.baseline_date, h.sector, h.style])
+    for d in diary_only:
+        s = d['stock']
+        kind = '国内株式' if s.country == 'JP' else '米国株式'
+        rows.append([kind, s.display_code, s.name, '(日記のみ)', 0, 0,
+                     d['quantity'], d['avg_cost'], '', '', ''])
+    rows.append(['現金', '', '現金残高（導出値）', '', cash_balance(setting), '',
+                 '', '', setting.baseline_cash_date or '', '', ''])
+    for f in CashFlow.objects.order_by('date', 'id'):
+        rows.append(['入出金', '', f.get_kind_display(), '', f.signed_amount, '',
+                     '', '', f.date, '', f.memo])
+    stamp = timezone.localdate().strftime('%Y%m%d')
+    return _csv_response(
+        f'site_holdings_{stamp}.csv',
+        ['種別', 'コード', '銘柄名', '口座区分', '棚卸し数量', '棚卸し平均取得単価',
+         '現在数量（日記反映）', '現在平均取得単価（日記反映）', '棚卸し日/日付',
+         'セクター', 'スタイル/メモ'],
+        rows)
+
+
+@_login_required
+def export_diary_csv(request):
+    """売買日記の全件書き出し（古い順）。"""
+    from diary.models import DiaryEntry
+
+    rows = []
+    for e in DiaryEntry.objects.order_by('recorded_at', 'id'):
+        rows.append([
+            timezone.localtime(e.recorded_at).strftime('%Y-%m-%d %H:%M'),
+            e.stock_code, e.stock_name, e.get_action_display(), e.shares,
+            e.price, e.strategy, e.tags, e.mood, e.reason, e.impression,
+            e.sell_kind, e.rule_followed, e.review_result, e.review_note,
+        ])
+    stamp = timezone.localdate().strftime('%Y%m%d')
+    return _csv_response(
+        f'site_diary_{stamp}.csv',
+        ['日時', 'コード', '銘柄名', '売買', '株数', '価格', '戦略', 'タグ',
+         '心理', '理由', '感想', '売り分類', 'ルール順守', '振り返り評価', '振り返り'],
+        rows)

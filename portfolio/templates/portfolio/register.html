@@ -12,6 +12,13 @@
 <div class="pf-wrap">
   {% include 'portfolio/_subnav.html' with current='register' %}
 
+  <div class="pf-card" style="padding:12px 16px;">
+    棚卸し用CSV:
+    <a href="{% url 'portfolio:export_holdings' %}">保有・現金CSV</a> /
+    <a href="{% url 'portfolio:export_diary' %}">売買日記CSV</a>
+    <span class="pf-hint">証券会社CSVと突き合わせるための書き出し</span>
+  </div>
+
   {% for msg in messages %}
     <div class="pf-msg">{{ msg }}</div>
   {% endfor %}
