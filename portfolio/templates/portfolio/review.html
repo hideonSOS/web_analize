@@ -30,6 +30,28 @@
   .rv-track{grid-column:1/-1;order:3;height:20px;}
   .rv-name{font-size:18px;} .rv-val{font-size:20px;}
 }
+/* 売却益の見直しでは、期間・取得単価・損益を縦に揃える */
+.rv-row.rv-gain{grid-template-columns:minmax(230px,1.6fr) minmax(125px,.7fr) minmax(145px,.8fr) minmax(90px,1fr) minmax(175px,auto);gap:16px}
+.rv-gain>*{min-width:0;overflow-wrap:anywhere}
+.rv-metric{font-size:22px;font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums;color:#92d5ff}
+.rv-duration{color:#ffd17b}
+.rv-caption{display:block;font-size:13px;line-height:1.4;font-weight:500;color:#b6c3d4;margin-bottom:4px}
+.rv-gain .rv-val{font-size:26px;line-height:1.25}
+.rv-gain .rv-sub form{flex-wrap:wrap}
+@media(max-width:1050px){
+  .rv-head{flex-wrap:wrap;gap:8px}
+  .rv-row.rv-gain{grid-template-columns:1.4fr .8fr .9fr 1fr;gap:12px}
+  .rv-gain .rv-track{grid-column:1/-1;grid-row:2;height:12px}
+  .rv-gain .rv-val{font-size:22px}
+  .rv-metric{font-size:20px}
+}
+@media(max-width:768px){
+  .rv-row.rv-gain{grid-template-columns:1fr 1fr;padding:16px 8px;gap:12px 8px}
+  .rv-gain>div:first-child{grid-column:1/-1}
+  .rv-gain .rv-val{grid-column:1/-1;grid-row:3;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;text-align:left}
+  .rv-gain .rv-track{grid-row:4}
+  .rv-gain .rv-sub{gap:5px 10px}
+}
 </style>
 {% endblock %}
 {% block site_header %}{% endblock %}
@@ -44,16 +66,23 @@
       <span class="rv-frame">{{ sec.frame_label }}</span>
       <span class="rv-note">{% if sec.kind == 'div' %}年間受取見込み（税引後）の大きい順{% else %}含み損益額（円）の大きい順。1年以上保有して含み損の行は赤背景{% endif %}</span></div>
     {% for i in sec.items %}
-    <div class="rv-row{% if i.stale %} stale{% endif %}">
+    <div class="rv-row{% if sec.kind == 'gain' %} rv-gain{% endif %}{% if i.stale %} stale{% endif %}">
       <div>
         <div class="rv-name">{{ i.stock.display_code }} {{ i.stock.name|truncatechars:22 }}</div>
         <div class="rv-sub"><span>{{ i.account_label }}</span>
           <span>{% if sec.kind == 'div' %}配当狙い{% else %}{{ i.style|default:'スタイル未設定' }}{% endif %}</span>
-          <span>保有 {{ i.period }}</span><span>{{ i.quantity|floatformat:"-2" }}株</span>
+          {% if sec.kind == 'div' %}<span>保有 {{ i.period }}</span>{% endif %}<span>{{ i.quantity|floatformat:"-2" }}株</span>
           {% include 'portfolio/_review_first_date.html' %}</div>
       </div>
+      {% if sec.kind == 'gain' %}
+      <div class="rv-metric rv-duration"><span class="rv-caption">保有期間</span>{{ i.period }}</div>
+      <div class="rv-metric"><span class="rv-caption">平均取得単価</span>
+        {% if i.avg_cost > 0 %}{% if i.stock.country == 'US' %}${{ i.avg_cost|floatformat:2|intcomma }}{% else %}¥{{ i.avg_cost|floatformat:"-2"|intcomma }}{% endif %}{% else %}不明{% endif %}
+      </div>
+      {% endif %}
       <div class="rv-track"><div class="rv-fill {% if sec.kind == 'div' %}div{% elif i.pnl_jpy >= 0 %}pos{% else %}neg{% endif %}" style="width:{{ i.bar|floatformat:1 }}%"></div></div>
       <div class="rv-val {% if sec.kind != 'div' %}{% if i.pnl_jpy >= 0 %}pf-pos{% else %}pf-neg{% endif %}{% endif %}">
+        {% if sec.kind == 'gain' %}<span class="rv-caption">含み損益</span>{% endif %}
         {% if sec.kind == 'div' %}
           {% if i.annual_net_jpy %}¥{{ i.annual_net_jpy|floatformat:0|intcomma }}<small>/年・利回り {% if i.yield_cost %}{{ i.yield_cost|floatformat:2 }}%{% else %}—{% endif %}</small>
           {% else %}—<small>配当データなし</small>{% endif %}
