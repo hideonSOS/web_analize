@@ -37,7 +37,7 @@ def index(request):
         buys_by_stock.setdefault(b.stock_id, []).append(b)
 
     rows = []
-    entries = entries.prefetch_related('limit_orders')
+    entries = entries.prefetch_related('limit_orders', 'trade_exits').select_related('trade')
     for e in entries:
         change = pnl = rr = None
         realized = realized_pct = buy_ref = None
@@ -47,7 +47,14 @@ def index(request):
             change = (current_close / e.price - 1) * 100
             if e.shares and e.action == 'buy':
                 pnl = (current_close - e.price) * e.shares      # 買い: 含み損益（概算）
-        if e.action == 'sell' and e.price and e.stock_id:
+        tx = next(iter(e.trade_exits.all()), None) if e.action == 'sell' else None
+        avg_ref = None
+        if tx is not None:
+            # 短期トレードの売り（2026-12-18）: その時の平均取得単価との差（一部売却は売った株数ぶん）
+            avg_ref = tx.avg_cost
+            realized_pct = (tx.price / tx.avg_cost - 1) * 100 if tx.avg_cost else None
+            realized = (tx.price - tx.avg_cost) * tx.shares
+        elif e.action == 'sell' and e.price and e.stock_id:
             prev = [b for b in buys_by_stock.get(e.stock_id, []) if b.recorded_at < e.recorded_at]
             if prev:
                 buy_ref = prev[-1]
@@ -84,6 +91,9 @@ def index(request):
             'tracked_open': bool(e.trade and e.trade.exit_date is None),
             'tracked_closed': bool(e.trade and e.trade.exit_date is not None),
             'from_limit': next(iter(e.limit_orders.all()), None),   # 指値注文が約定して作った買い
+            'avg_ref': avg_ref,          # 短期の売り: その時の平均取得単価
+            'add_on': (e.action == 'buy' and e.trade is not None and e.trade.strategy == 'contra'
+                       and e.trade.entry_diary_id not in (None, e.id)),   # 買い増し（2回目以降の買い）
         })
 
     all_entries = DiaryEntry.objects.all()
@@ -249,7 +259,17 @@ def create(request):
     #   売り → 同じ銘柄の保有中の短期取引があれば決済（理由は選択、未選択なら価格から推定）
     from . import contra as C
     from .models import ContraSetting
-    if action == 'buy' and request.POST.get('track_contra'):
+    # 買い増し（2026-12-18・案B）: 同じ銘柄の短期トレードを保有中なら、追跡のチェックが無くてもその玉に足す
+    # （売りが常に短期の玉を売るのと同じ扱い。平均取得単価と線を付け直す）
+    from .models import Trade as _T
+    adding = (action == 'buy' and stock is not None and
+              _T.objects.filter(stock=stock, exit_date__isnull=True, strategy='contra').exists())
+    if adding:
+        t = C.open_from_entry(entry, ContraSetting.get())
+        if t:
+            messages.success(request, f'{t.ticker} を買い増しとして短期トレードの玉に足しました'
+                                      f'（平均取得 {t.entry_price:.2f}・計{t.shares}株／損切り {t.stop_price:g}／利確 {t.target_price:g}）。')
+    elif action == 'buy' and request.POST.get('track_contra'):
         t = C.open_from_entry(entry, ContraSetting.get(), request.POST.get('risk_scenario', '').strip(),
                               target_pct=request.POST.get('track_target'))
         if t:
@@ -260,9 +280,12 @@ def create(request):
     elif action == 'sell':
         # 短期の決済理由は「損切り」なら損切り、「利益確定」なら価格から利確／早期利確を判定
         t = C.close_from_entry(entry, 'stop' if sell_kind == 'loss' else '')
-        if t:
-            net = t.pnl_pct_net(ContraSetting.get().cost_pct)
-            messages.success(request, f'短期トレードの {t.ticker} を{t.get_exit_reason_display()}で決済（コスト込み {net:+.2f}%）。')
+        x = t.exits.filter(diary=entry).first() if t else None
+        if x:
+            net = x.pnl_pct_net(ContraSetting.get().cost_pct)
+            rest = (f'残り {t.shares}株（平均 {t.entry_price:.2f}）' if t.exit_date is None else '全株を決済')
+            messages.success(request, f'短期トレードの {t.ticker} を {x.shares}株 {x.get_reason_display()}'
+                             f'（平均取得 {x.avg_cost:.2f} → {x.price:g}・コスト込み {net:+.2f}%）。{rest}。')
     return redirect('diary:index')
 
 
@@ -391,6 +414,26 @@ def fix(request, pk):
     fields = ['price', 'shares']
     t = entry.trade
     note = ''
+    if t is not None and t.strategy == 'contra':
+        # 2026-12-18: 買い増し・一部売却に対応。買い／売りのどれを直しても玉を作り直す（平均取得単価・線・各売りの損益）
+        old_tp = t.target_pct
+        try:
+            tp = float(request.POST.get('target', ''))
+        except ValueError:
+            tp = None
+        if entry.action == 'buy' and t.exit_date is None and tp in TARGET_CHOICES and tp != t.target_pct:
+            t.target_pct = tp
+            t.be_trigger_pct = be_trigger_for(ContraSetting.get(), tp)
+            t.save(update_fields=['target_pct', 'be_trigger_pct'])
+        entry.save(update_fields=fields)
+        if entry.action == 'sell':
+            t.exits.filter(diary=entry).update(price=price, shares=int(entry.shares))
+        from . import contra as C
+        t = C.rebuild_position(t)
+        note = (f'短期トレードも合わせました（平均取得 {t.entry_price:.2f}・損切り {t.stop_price:g}／利確 +{t.target_pct:g}%：{t.target_price:g}'
+                + (f'・利確率 +{old_tp:g}% → +{t.target_pct:g}%' if old_tp != t.target_pct else '') + '）。')
+        messages.success(request, f'{entry.stock_name} の記録を修正しました（価格 {old[0]:g} → {price:g}・株数 {old[1] or "—"} → {entry.shares}）。' + note)
+        return redirect('diary:index')
     if t is not None and t.entry_diary_id == entry.id:
         # 利確率の修正（2026-10-03 ユーザー要望）: 保有中の取引だけ +5/+7/+10% から選び直せる。
         # 建値ストップは +10% の取引だけ（be_trigger_for）なので率に合わせて付け外す
@@ -648,7 +691,21 @@ def delete(request, pk):
     # 短期のエントリー記録を消したら、その取引（日足・決済の紐付け）も消す。
     # 決済側の記録だけ消した場合は取引を未決済に戻す
     t = entry.trade
-    if t is not None:
+    if t is not None and t.strategy == 'contra':
+        # 2026-12-18: 買い増し・一部売却に対応。その1回だけ玉から外して作り直す。最後の買いなら玉ごと消す
+        from . import contra as C
+        others = DiaryEntry.objects.filter(trade=t, action='buy').exclude(id=entry.id).exists()
+        if entry.action == 'buy' and not others:
+            DiaryEntry.objects.filter(trade=t).exclude(id=entry.id).update(trade=None, strategy='')
+            t.delete()
+        else:
+            t.exits.filter(diary=entry).delete()
+            entry.trade = None
+            entry.save(update_fields=['trade'])
+            entry.delete()
+            C.rebuild_position(t)
+            return redirect('diary:index')
+    elif t is not None:
         if t.entry_diary_id == entry.id:
             DiaryEntry.objects.filter(trade=t).exclude(id=entry.id).update(trade=None, strategy='')
             t.delete()

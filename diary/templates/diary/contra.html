@@ -76,14 +76,15 @@
     {% if stats.rows %}
     <div class="dy-table-wrap">
       <table class="dy-table">
-        <tr><th>決済日</th><th>銘柄</th><th>建値→決済</th><th>日数</th><th>理由</th><th>損益%</th><th>損益</th></tr>
+        <tr><th>決済日</th><th>銘柄</th><th>平均取得→売却</th><th>株数</th><th>日数</th><th>理由</th><th>損益%</th><th>損益</th></tr>
         {% for r in stats.rows %}
         <tr class="{% if r.win %}ct-win{% else %}ct-lose{% endif %}">
-          <td>{{ r.t.exit_date|date:"Y/n/j" }}</td>
+          <td>{{ r.date|date:"Y/n/j" }}</td>
           <td><b>{{ r.t.ticker }}</b></td>
-          <td>{{ r.t.entry_price|floatformat:2 }} → {{ r.t.exit_price|floatformat:2 }}</td>
-          <td>{{ r.t.days_held }}</td>
-          <td>{{ r.t.get_exit_reason_display }}</td>
+          <td>{{ r.avg|floatformat:2 }} → {{ r.price|floatformat:2 }}</td>
+          <td>{{ r.shares }}</td>
+          <td>{{ r.days }}</td>
+          <td>{{ r.reason_display }}</td>
           <td class="ct-net"><b>{{ r.net|floatformat:1 }}%</b></td>
           <td>{{ r.unit }}{{ r.amount|floatformat:0|intcomma }}{% if r.amount_jpy is not None %}<span class="ct-jpy ct-jpy-cell">¥{{ r.amount_jpy|floatformat:0|intcomma }}</span>{% endif %}</td>
         </tr>

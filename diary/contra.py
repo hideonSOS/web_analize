@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 
-from .models import ContraSetting, PracticeMeta, Trade, TradeBar, TradeNote
+from .models import ContraSetting, PracticeMeta, Trade, TradeBar, TradeExit, TradeNote
 
 # 「損切りは経費」の判定に必要な最低件数。これ未満は勝率が偶然で大きく振れるので断定しない
 # （10件で勝率±15pt程度は普通に動く。分岐勝率37%との差が出るまで待つ）
@@ -106,6 +106,12 @@ def open_from_entry(entry, setting: ContraSetting, risk_scenario: str = '', targ
         return None
     if entry.trade_id:
         return entry.trade
+    # 買い増し（ナンピン）は1つの玉にまとめる（2026-12-18 ユーザー決定・案B）: 同じ銘柄の保有中の短期取引が
+    # あれば新しく起こさず、その玉に足して平均取得単価を付け直す（損切り・利確の線も平均から引き直す。%は玉のまま）
+    held = (Trade.objects.filter(stock=entry.stock, exit_date__isnull=True, strategy='contra')
+            .order_by('entry_date', 'id').first())
+    if held is not None:
+        return _add_to_position(held, entry, setting)
     price = float(entry.price)
     # ⚠️ ルールは固定（ユーザー決定 2026-09-09）: 追跡対象にした時点で必ず設定の既定
     # （利確 +10% / 損切り −5%）で線を引く。日記に入れた目標・損切り価格は使わない。
@@ -172,26 +178,109 @@ def auto_exit_reason(trade: Trade, price: float) -> str:
 
 
 def close_from_entry(entry, reason: str = '', expected: str = '') -> Trade | None:
-    """日記の「売り」で、同じ銘柄の保有中の短期取引を決済する（古いものから1件）"""
+    """日記の「売り」で、同じ銘柄の保有中の短期取引を売る（2026-12-18 から一部売却に対応）。
+    売るのは日記の株数（保有株数まで）。損益はその時の売却価格と平均取得単価の差（TradeExit 1件＝勝率の1回）。
+    保有が 0 になったら玉を決済済みにする（rebuild_position）"""
     if entry.action != 'sell' or not entry.price or entry.stock is None:
         return None
     t = (Trade.objects.filter(stock=entry.stock, exit_date__isnull=True, strategy='contra')
-         .order_by('entry_date').first())
+         .order_by('entry_date', 'id').first())
     if t is None:
         return None
-    price = float(entry.price)
-    t.exit_date, t.exit_price = entry.recorded_at.date(), price
+    qty = min(int(entry.shares or t.shares), t.shares)
+    if qty <= 0:
+        return None
     if reason == 'stop' and t.be_moved_at:
         reason = ''    # 建値へ上げた後の「損切り」は建値撤退として価格から判定する
-    t.exit_reason = reason if reason in dict(Trade.EXIT) else auto_exit_reason(t, price)
-    # 日記の売りが「利益確定」なのに価格が損切り線以下（ルール外の売り）は裁量として残す
-    if reason == '' and getattr(entry, 'sell_kind', '') == 'profit' and t.exit_reason == 'stop':
-        t.exit_reason = 'manual'
-    t.exit_note, t.exit_diary = entry.reason, entry
-    t.exit_expected = expected if expected in dict(Trade.EXPECTED) else ''   # 日記の売りでは 2026-09-19 から未使用
-    t.save()
+    fixed = reason in dict(Trade.EXIT)
+    TradeExit.objects.create(trade=t, at=entry.recorded_at, price=float(entry.price), shares=qty,
+                             avg_cost=t.entry_price, reason=reason if fixed else '', reason_fixed=fixed,
+                             note=entry.reason, diary=entry)
     entry.strategy, entry.trade = 'contra', t
     entry.save(update_fields=['strategy', 'trade'])
+    return rebuild_position(t)
+
+
+def _add_to_position(t: Trade, entry, setting: ContraSetting) -> Trade:
+    """買い増し: 日記の買いを保有中の玉に足す。心情の時系列に「買い増し」の行を残す"""
+    entry.strategy, entry.trade = 'contra', t
+    tags = [x for x in entry.tags.split(',') if x]
+    if '短期' not in tags:
+        tags.append('短期')
+    entry.tags = ','.join(tags)
+    entry.save(update_fields=['strategy', 'trade', 'tags'])
+    rebuild_position(t, setting)
+    reason = (entry.reason or '').strip()
+    n = add_note(t, f'【買い増し】{entry.shares}株 @{float(entry.price):g} → 平均 {t.entry_price:.2f}・計{t.shares}株'
+                    + (f'｜{reason}' if reason else ''), 'feel')
+    if n is not None:
+        TradeNote.objects.filter(pk=n.pk).update(created_at=entry.recorded_at)
+    return t
+
+
+def rebuild_position(t: Trade, setting: ContraSetting | None = None) -> Trade:
+    """短期（日記経由）の玉を、紐付いた買いの日記と売り（TradeExit）から作り直す（2026-12-18・案B）。
+
+    移動平均法: 買うたびに 平均 = (平均×保有 + 価格×株数) ÷ (保有＋株数)、売りは平均を変えず保有だけ減らす。
+    各売りの avg_cost はその時点の平均。損切り・利確の線は最新の平均から引き直す（%は玉のまま）。
+    保有が 0 なら決済済み（exit_* は最後の売りの理由・加重平均の売却価格・最後の売りの日）、残っていれば保有中。
+    買い・売りの追加／修正／削除のあとは必ずこれを通す（平均と線と勝率の判定がずれないように）"""
+    from types import SimpleNamespace
+
+    from django.utils import timezone as dj_tz
+
+    from .models import DiaryEntry
+    if t.strategy != 'contra':
+        return t
+    setting = setting or ContraSetting.get()
+    buys = list(DiaryEntry.objects.filter(trade=t, action='buy').exclude(price=None).exclude(shares=None)
+                .order_by('recorded_at', 'id'))
+    if not buys:
+        return t
+    exits = list(t.exits.select_related('diary').order_by('at', 'id'))
+    events = [(b.recorded_at, 0, b) for b in buys] + [(x.at, 1, x) for x in exits]
+    events.sort(key=lambda e: (e[0], e[1]))
+    avg, held = 0.0, 0
+    for _, kind, obj in events:
+        if kind == 0:
+            n = int(obj.shares)
+            avg = (avg * held + float(obj.price) * n) / (held + n) if (held + n) else avg
+            held += n
+        else:
+            if avg > 0:
+                obj.avg_cost = round(avg, 6)
+            held = max(0, held - obj.shares)
+            # 理由が決まっていない売りは、その時点の平均から引いた線で判定し直す
+            if not obj.reason_fixed:
+                ns = SimpleNamespace(entry_price=obj.avg_cost, be_moved_at=t.be_moved_at,
+                                     stop_price=obj.avg_cost * (1 - t.stop_pct / 100),
+                                     target_price=obj.avg_cost * (1 + t.target_pct / 100))
+                r = auto_exit_reason(ns, obj.price)
+                if r == 'stop' and obj.diary is not None and getattr(obj.diary, 'sell_kind', '') == 'profit':
+                    r = 'manual'     # 利益確定と記録したのに損切り線以下＝ルール外の売り
+                obj.reason = r
+            obj.save(update_fields=['avg_cost', 'reason'])
+    t.entry_diary = buys[0]
+    t.entry_date = dj_tz.localtime(buys[0].recorded_at).date()
+    t.entry_price = round(avg, 4)
+    t.stop_price = round(avg * (1 - t.stop_pct / 100), 4)
+    t.target_price = round(avg * (1 + t.target_pct / 100), 4)
+    if held > 0 or not exits:
+        t.shares = held
+        t.exit_date = t.exit_price = None
+        t.exit_reason, t.exit_note, t.exit_diary = '', '', None
+    else:
+        sold = sum(x.shares for x in exits)
+        last = exits[-1]
+        t.shares = sold
+        t.exit_date = dj_tz.localtime(last.at).date()
+        t.exit_price = round(sum(x.price * x.shares for x in exits) / sold, 4)
+        t.exit_reason, t.exit_note, t.exit_diary = last.reason, last.note, last.diary
+    t.over_risk = (held or t.shares) > max_shares(setting, avg, t.stop_pct)['shares'] if avg > 0 else t.over_risk
+    t.save()
+    t.risk_jpy = plan_risk(t)
+    t.save(update_fields=['risk_jpy'])
+    DiaryEntry.objects.filter(pk__in=[b.pk for b in buys]).update(stop_price=t.stop_price, target_price=t.target_price)
     return t
 
 
@@ -264,11 +353,17 @@ def breakeven_state(t: Trade, bars: list[dict], cur: float | None) -> dict | Non
 
 def close_trade(t: Trade, price: float, exit_date, reason: str = '', note: str = '', expected: str = '') -> Trade:
     """取引を決済する（練習ページの決済フォーム用。理由が空なら価格から推定）"""
+    from datetime import datetime, time
+
+    from django.utils import timezone as dj_tz
     t.exit_date, t.exit_price = exit_date, price
     t.exit_reason = reason if reason in dict(Trade.EXIT) else auto_exit_reason(t, price)
     t.exit_note = note
     t.exit_expected = expected if expected in dict(Trade.EXPECTED) else ''
     t.save()
+    # 成績の集計単位は売り1回（TradeExit・2026-12-18）。練習は一部売却なしで全株を売る
+    TradeExit.objects.create(trade=t, at=dj_tz.make_aware(datetime.combine(exit_date, time(15, 0))), price=price,
+                             shares=t.shares, avg_cost=t.entry_price, reason=t.exit_reason, reason_fixed=True, note=note)
     return t
 
 
@@ -379,13 +474,20 @@ def reasons_of(t: Trade) -> list[str]:
 
 def untrack(entry) -> bool:
     """追跡をやめる（未決済の取引だけ）。日記の行は残す"""
+    from .models import DiaryEntry
     t = entry.trade
     if t is None or t.exit_date is not None:
         return False
+    others = DiaryEntry.objects.filter(trade=t, action='buy').exclude(pk=entry.pk).exists()
+    if not others and t.exits.exists():
+        return False        # 一部売った玉の最後の買いは外せない（売りの記録が宙に浮く）
     entry.trade, entry.strategy = None, ''
     entry.tags = ','.join(x for x in entry.tags.split(',') if x and x != '短期')
     entry.save(update_fields=['trade', 'strategy', 'tags'])
-    t.delete()
+    if others:
+        rebuild_position(t)     # 買い増しの1回だけ外す＝平均を付け直す
+    else:
+        t.delete()
     return True
 
 
@@ -787,6 +889,13 @@ def open_rows(setting: ContraSetting, today: date | None = None, strategy: str =
         })
         entry_notes, feelings = split_notes(rows[-1]['timeline'])
         rows[-1]['entry_notes'], rows[-1]['feelings'] = entry_notes, feelings
+        # 買い増し（2026-12-18）: 買いの回数（2回以上なら「平均取得」）と、一部売却の確定損益
+        buys_n = t.diary_entries.filter(action='buy').count() if strategy == 'contra' else 1
+        xs = list(t.exits.all())
+        rows[-1]['buys_n'] = buys_n
+        rows[-1]['part_exits'] = xs
+        rows[-1]['part_sold'] = sum(x.shares for x in xs)
+        rows[-1]['part_amount'] = sum(x.amount_net(setting.cost_pct) for x in xs) if xs else None
         chart_overlay(t, rows[-1]['candles'], feelings)   # 日付の目盛り・心情の印（購入時の想定は印にしない）
         # 心情の欄に出す最新3件（チャートの印と同じ通し番号付き）
         rows[-1]['recent_notes'] = list(enumerate(feelings, start=1))[-3:]
@@ -805,33 +914,41 @@ def stats(setting: ContraSetting, strategy: str = 'contra') -> dict:
     +10% に届く前に +5〜6% で降りた「早期利確」は、+10% を前提にした分岐勝率と競合するので
     勝ち負けの数には入れない。ただし損益はトータルに積算する。裁量・期限も同じ扱い
     """
+    from django.utils import timezone as dj_tz
     c = setting.cost_pct
     closed = list(Trade.objects.filter(strategy=strategy, exit_date__isnull=False).order_by('exit_date', 'id'))
+    # 集計の単位は「売り1回」（2026-12-18 ユーザー決定）: 買い増しは平均取得単価にまとめ、一部売却は
+    # その時の売却価格と平均取得単価の差で1回の勝ち負けにする。銘柄や玉ではまとめない
+    exits = list(TradeExit.objects.filter(trade__strategy=strategy).select_related('trade').order_by('at', 'id'))
     rows, cum, curve = [], 0.0, []
     wins = losses = 0
     streak = max_streak = 0
     by_reason = {k: {'n': 0, 'sum': 0.0} for k, _ in Trade.EXIT}
     win_pcts, loss_pcts = [], []
-    for t in closed:
-        net = t.pnl_pct_net(c)
+    for x in exits:
+        t = x.trade
+        net = x.pnl_pct_net(c)
         cum += net
-        curve.append([t.exit_date.strftime('%Y-%m-%d'), round(cum, 2)])
+        xd = dj_tz.localtime(x.at).date()
+        curve.append([xd.strftime('%Y-%m-%d'), round(cum, 2)])
         is_win = net > 0
         # 勝率に入れるのは 利確・早期利確・損切り（2026-09-29 ユーザー指示「早期利確も勝ちは勝ち」。
         # それまでは早期利確を勝率から外していた）。建値撤退・裁量・期限は入れない（損益だけ積算）
-        if t.exit_reason in ('target', 'early', 'stop'):
+        if x.reason in ('target', 'early', 'stop'):
             wins += is_win
             losses += (not is_win)
             (win_pcts if is_win else loss_pcts).append(net)
             streak = streak + 1 if not is_win else 0
             max_streak = max(max_streak, streak)
-        if t.exit_reason in by_reason:
-            by_reason[t.exit_reason]['n'] += 1
-            by_reason[t.exit_reason]['sum'] += net
-        rows.append({'t': t, 'net': net, 'gross': t.pnl_pct, 'amount': t.pnl_amount,
-                     'amount_jpy': (t.pnl_amount * latest_fx()[1]) if t.currency == 'USD' else None,
-                     'win': is_win, 'unit': '$' if t.currency == 'USD' else '円'})
-    n = len(closed)
+        if x.reason in by_reason:
+            by_reason[x.reason]['n'] += 1
+            by_reason[x.reason]['sum'] += net
+        rows.append({'t': t, 'x': x, 'net': net, 'gross': x.pnl_pct(), 'amount': x.amount(),
+                     'amount_jpy': (x.amount() * latest_fx()[1]) if t.currency == 'USD' else None,
+                     'win': is_win, 'unit': '$' if t.currency == 'USD' else '円',
+                     'date': xd, 'avg': x.avg_cost, 'price': x.price, 'shares': x.shares,
+                     'days': (xd - t.entry_date).days, 'reason_display': x.get_reason_display()})
+    n = len(exits)
     rule_n = wins + losses                       # 勝率の分母＝ルール決済の件数
     win_rate = wins / rule_n * 100 if rule_n else None
     be = breakeven(setting.default_stop_pct, setting.default_target_pct, c)
@@ -839,20 +956,16 @@ def stats(setting: ContraSetting, strategy: str = 'contra') -> dict:
     # --- トータル（ユーザー要望 2026-09-09: 利確と損切りの＋−を積算して表示） ---------------
     # % は各取引のコスト込み損益の単純合計。金額は 取引の通貨のまま（為替は考えない方針）で
     # コスト＝約定金額×片道%を買い・売りの両方で引く。理由別（利確／損切り／裁量・期限）にも分ける
-    def _amount_net(t):
-        gross = (t.exit_price - t.entry_price) * t.shares
-        cost = (t.entry_price + t.exit_price) * t.shares * c / 100
-        return gross - cost
     total = {'pct': 0.0, 'amount': 0.0, 'n': n,
              'target': {'pct': 0.0, 'amount': 0.0, 'n': 0},
              'stop': {'pct': 0.0, 'amount': 0.0, 'n': 0},
              'early': {'pct': 0.0, 'amount': 0.0, 'n': 0},
              'breakeven': {'pct': 0.0, 'amount': 0.0, 'n': 0},
              'other': {'pct': 0.0, 'amount': 0.0, 'n': 0}}
-    for t in closed:
-        net = t.pnl_pct_net(c)
-        amt = _amount_net(t)
-        key = t.exit_reason if t.exit_reason in ('target', 'stop', 'early', 'breakeven') else 'other'
+    for x in exits:
+        net = x.pnl_pct_net(c)
+        amt = x.amount_net(c)
+        key = x.reason if x.reason in ('target', 'stop', 'early', 'breakeven') else 'other'
         total['pct'] += net
         total['amount'] += amt
         total[key]['pct'] += net
@@ -871,10 +984,10 @@ def stats(setting: ContraSetting, strategy: str = 'contra') -> dict:
     # ①は件数が少ないと偶然で上下するので、MIN_N 件までは「判定中」とし、成立/不成立を断定しない
     limit_amt = setting.capital * setting.risk_pct / 100
     big_losses = []
-    for t in closed:
-        amt = t.pnl_amount
-        if amt is not None and amt < 0 and -amt > limit_amt * 1.05:   # 5% はスリッページの許容
-            big_losses.append({'t': t, 'amount': -amt})
+    for x in exits:
+        amt = x.amount()
+        if amt < 0 and -amt > limit_amt * 1.05:   # 5% はスリッページの許容
+            big_losses.append({'t': x.trade, 'amount': -amt})
     over_risk_n = sum(1 for t in closed if t.over_risk)
     stops = by_reason['stop']['n']
     cond1 = None if rule_n < EXPENSE_MIN_N else (win_rate > be['with_cost'])
@@ -920,9 +1033,16 @@ def stats(setting: ContraSetting, strategy: str = 'contra') -> dict:
     reflect = {'stop': [], 'target': [], 'other': [], 'win': [], 'loss': []}
     tag_stats = {}
     mood_stats = {}
-    for r in rows:
-        t = r['t']
-        rr = _reflect_row(t, r['net'])
+    by_trade = {}
+    for x in exits:
+        by_trade.setdefault(x.trade_id, []).append(x)
+    for t in closed:
+        xs = by_trade.get(t.id, [])
+        basis = sum(x.avg_cost * x.shares for x in xs)
+        net = (sum(x.amount_net(c) for x in xs) / basis * 100) if basis else (t.pnl_pct_net(c) or 0.0)
+        r = {'t': t, 'net': net, 'win': net > 0}
+        rr = _reflect_row(t, net)
+        rr['exits'] = [{'x': x, 'date': dj_tz.localtime(x.at).date(), 'net': x.pnl_pct_net(c)} for x in xs]
         rr['entry_notes'], rr['feelings'] = split_notes(rr['timeline'])
         chart_overlay(t, rr['candles'], rr['feelings'])
         key = t.exit_reason if t.exit_reason in ('stop', 'target') else ('target' if t.exit_reason == 'early' else 'other')

@@ -90,6 +90,7 @@
   <article class="dy-card dy-card-{{ r.e.action }}">
     <header class="dy-card-head">
       <span class="dy-badge dy-badge-{{ r.e.action }}">{{ r.e.get_action_display }}</span>
+      {% if r.add_on %}<span class="lo-badge small dy-addon" title="短期トレードの玉に足して平均取得単価を付け直しました">買い増し</span>{% endif %}
       {% if r.from_limit %}<span class="lo-badge small" title="指値 {{ r.from_limit.limit_price|floatformat:2 }} の注文が約定">指値で約定</span>{% endif %}
       <span class="dy-stock">
         {% if r.e.stock %}<a href="{% url 'japan_kabu:stock_detail' r.e.stock.display_code %}" title="カルテ">{{ r.e.stock_name }}</a>{% else %}{{ r.e.stock_name }}{% endif %}
@@ -123,7 +124,13 @@
       {% if r.e.action == 'sell' %}
       {% comment %} 売り: 実現損益（直近の買いの記録が買値）。買いの記録が無ければその旨 {% endcomment %}
       <div class="dy-price-line">
-        {% if r.buy_ref %}
+        {% if r.avg_ref %}
+        {% comment %} 短期トレードの売り（2026-12-18）: その時の平均取得単価との差。一部売却は売った株数ぶん {% endcomment %}
+        <span class="dy-realized {% if r.realized_pct >= 0 %}up{% else %}down{% endif %}">実現損益
+          <b>{% if r.realized >= 0 %}+{% endif %}{{ r.cur_pre }}{% if r.is_us %}{{ r.realized|floatformat:2|intcomma }}{% else %}{{ r.realized|floatformat:0|intcomma }}{% endif %}{{ r.cur_suf }}</b>
+          （{% if r.realized_pct >= 0 %}+{% endif %}{{ r.realized_pct|floatformat:1 }}%）</span>
+        <span class="dy-price-sub">平均取得 {{ r.cur_pre }}{{ r.avg_ref|floatformat:2 }}{{ r.cur_suf }}（この売りの時点）</span>
+        {% elif r.buy_ref %}
         <span class="dy-realized {% if r.realized_pct >= 0 %}up{% else %}down{% endif %}">実現損益
           {% if r.realized is not None %}<b>{% if r.realized >= 0 %}+{% endif %}{{ r.cur_pre }}{% if r.is_us %}{{ r.realized|floatformat:2|intcomma }}{% else %}{{ r.realized|floatformat:0|intcomma }}{% endif %}{{ r.cur_suf }}</b>{% endif %}
           （{% if r.realized_pct >= 0 %}+{% endif %}{{ r.realized_pct|floatformat:1 }}%）</span>

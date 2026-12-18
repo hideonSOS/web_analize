@@ -683,3 +683,8 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
 /* 分析PDF出力（心情ログ・2026-12-12） */
 .ct-pdf-btn{ display:inline-block; text-decoration:none; color:#3fb950; border-color:#2ea043; font-size:12px; font-weight:700; margin-left:2px; }
 .ct-pdf-btn:hover{ background:rgba(46,160,67,.15); }
+
+/* 買い増し・一部売却（2026-12-18） */
+.ct-part{ color:#cbd5e1; } .ct-part b{ color:#fff; } .ct-part b.up{ color:#4ade80; } .ct-part b.down{ color:#f87171; }
+.ct-exits{ display:flex; flex-wrap:wrap; gap:2px 14px; margin:4px 0 6px; }
+.ct-exits b.up{ color:#4ade80; } .ct-exits b.down{ color:#f87171; }

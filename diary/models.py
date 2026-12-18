@@ -200,6 +200,42 @@ class Trade(models.Model):
         return (end - self.entry_date).days
 
 
+class TradeExit(models.Model):
+    """売り1回（一部売却を含む）。2026-12-18 ユーザー決定（案B）: 同じ銘柄の買い増し（ナンピン）は1つの玉に
+    まとめて平均取得単価で持ち、売りは1回ずつ「その時の売却価格 − その時点の平均取得単価」で損益を出す。
+    **勝率・損益の集計の単位はこの1回の売り**（銘柄でまとめない・ユーザー指示）。
+
+    avg_cost はその売りの時点の平均取得単価（買い増し・修正のたびに contra.rebuild_position が付け直す）。
+    reason は決済理由。reason_fixed=False なら価格から自動判定（rebuild のたびに平均に合わせて判定し直す）
+    """
+    trade = models.ForeignKey(Trade, on_delete=models.CASCADE, related_name='exits')
+    at = models.DateTimeField()                        # 売った日時（日記の売りの日時）
+    price = models.FloatField()
+    shares = models.IntegerField()
+    avg_cost = models.FloatField()
+    reason = models.CharField(max_length=10, blank=True, choices=Trade.EXIT)
+    reason_fixed = models.BooleanField(default=False)  # True=日記で「損切り」を選んだ等で理由が決まっている
+    note = models.TextField(blank=True)
+    diary = models.ForeignKey(DiaryEntry, null=True, blank=True, on_delete=models.SET_NULL, related_name='trade_exits')
+
+    class Meta:
+        ordering = ['at', 'id']
+
+    def pnl_pct(self):
+        return (self.price / self.avg_cost - 1) * 100 if self.avg_cost else 0.0
+
+    def pnl_pct_net(self, cost_pct):
+        return self.pnl_pct() - 2 * cost_pct
+
+    def amount_net(self, cost_pct):
+        """コスト込みの損益（取引の通貨）。コスト＝約定金額×片道%を買い・売りの両方で"""
+        gross = (self.price - self.avg_cost) * self.shares
+        return gross - (self.avg_cost + self.price) * self.shares * cost_pct / 100
+
+    def amount(self):
+        return (self.price - self.avg_cost) * self.shares
+
+
 class TradeNote(models.Model):
     """保有中に書き足すコメント（下がってショック・上がって高揚 など。2026-09-10）。
     日記の振り返りと同じ発想で、当時の心理を時系列で残す。編集はしない（追記のみ）"""

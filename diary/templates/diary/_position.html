@@ -6,7 +6,7 @@
 {% endcomment %}
 <div class="ct-pos-top">
   <div class="ct-pos-name"><b>{{ r.t.ticker }}</b> <span class="ct-pos-sname">{{ r.t.stock_name|truncatechars:28 }}</span>
-    <span class="ct-sub">{{ r.t.entry_date|date:"n/j" }} 建て・<b class="ct-days">{{ r.days }}日経過</b>・{{ r.t.shares }}株・取得 <b class="ct-entry-price">{% if r.unit == '$' %}${{ r.t.entry_price|floatformat:2 }}{% else %}{{ r.t.entry_price|floatformat:0|intcomma }}円{% endif %}</b>{% if r.entry_jpy %}（¥{{ r.entry_jpy|floatformat:0|intcomma }}）{% endif %}</span></div>
+    <span class="ct-sub">{{ r.t.entry_date|date:"n/j" }} 建て・<b class="ct-days">{{ r.days }}日経過</b>・{{ r.t.shares }}株・{% if r.buys_n > 1 %}平均取得（{{ r.buys_n }}回）{% else %}取得{% endif %} <b class="ct-entry-price">{% if r.unit == '$' %}${{ r.t.entry_price|floatformat:2 }}{% else %}{{ r.t.entry_price|floatformat:0|intcomma }}円{% endif %}</b>{% if r.entry_jpy %}（¥{{ r.entry_jpy|floatformat:0|intcomma }}）{% endif %}</span></div>
   <div class="ct-pos-now">
     {% comment %} 右上は「購入価格から1株あたり いくら動いたか」を $ と ¥ の2つだけ（2026-09-24 ユーザー指示）。
       現在値そのものはバー上の吹き出しにある {% endcomment %}
@@ -104,6 +104,8 @@
   <span class="ct-time-v {{ r.time.state }}">{% if r.time.state == 'over' %}満了{% else %}あと{{ r.time.left }}日{% endif %}</span>
 </div>
 <div class="ct-pos-meta">
+  {% comment %} 一部売却（2026-12-18）: 売った株数と、その時の平均取得単価との差の確定損益（コスト込み・成績に入っている） {% endcomment %}
+  {% if r.part_exits %}<span class="ct-part">一部売却 <b>{{ r.part_sold }}株</b> 確定 <b class="{% if r.part_amount > 0 %}up{% elif r.part_amount < 0 %}down{% endif %}">{% if r.part_amount > 0 %}+{% endif %}{{ r.unit }}{{ r.part_amount|floatformat:2 }}</b></span>{% endif %}
   {% if r.cur %}
     {% if r.progress is not None %}<span>利確まで達成 <b class="up">{{ r.progress|floatformat:0 }}%</b></span>
     {% elif r.drawdown is not None %}<span>損切りまで進行 <b class="down">{{ r.drawdown|floatformat:0 }}%</b></span>{% endif %}
