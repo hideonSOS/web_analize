@@ -103,6 +103,7 @@
       <form method="post" class="ct-inline">{% csrf_token %}<input type="hidden" name="form_id" value="refresh">
         <button class="ct-btn-sub" type="submit">日足を更新</button></form>
     </div>
+    {% include 'diary/_holdings.html' %}
     {% for r in open_rows %}
     <div class="ct-pos {% if r.touched_stop %}hit-stop{% elif r.touched_target %}hit-target{% endif %}">
       {% include 'diary/_position.html' with close_hint='下の「売却を記録」' sell_link=True %}

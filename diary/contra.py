@@ -1074,3 +1074,38 @@ def stats(setting: ContraSetting, strategy: str = 'contra') -> dict:
         # 分岐勝率から逆算した「許される負けの数（1勝あたり）」
         'allowed_losses': (be['win'] / be['lose']) if be['lose'] else None,
     }
+
+
+def holdings_summary(rows: list[dict]) -> list[dict]:
+    """保有のまとめ（2026-12-18 ユーザー要望「何株持っているかを総合的に分かりやすく」）。
+    open_rows の各玉（買い増しは平均取得単価で1玉）を通貨ごとにまとめ、銘柄ごとの株数・平均取得・現在値・
+    評価額・含み損益・構成比（評価額の割合）と合計を出す。現在値が無い玉は平均取得で評価（日足待ち）。表示だけで成績には混ぜない"""
+    fx = latest_fx()[1]
+    groups = {}
+    for r in rows:
+        t = r['t']
+        if not t.shares:
+            continue
+        cur = r['cur'] if r['cur'] else t.entry_price
+        cost, val = t.entry_price * t.shares, cur * t.shares
+        g = groups.setdefault(r['unit'], {'unit': r['unit'], 'items': [], 'shares': 0, 'cost': 0.0, 'val': 0.0})
+        g['items'].append({'t': t, 'shares': t.shares, 'avg': t.entry_price, 'cur': cur, 'cost': cost, 'val': val,
+                           'pnl': val - cost, 'pct': (cur / t.entry_price - 1) * 100 if t.entry_price else 0.0,
+                           'buys_n': r.get('buys_n', 1), 'days': r['days'], 'stale': r['cur'] is None})
+        g['shares'] += t.shares
+        g['cost'] += cost
+        g['val'] += val
+    out = []
+    for g in groups.values():
+        g['pnl'] = g['val'] - g['cost']
+        g['pct'] = (g['val'] / g['cost'] - 1) * 100 if g['cost'] else 0.0
+        g['n'] = len(g['items'])
+        g['tickers'] = len({i['t'].ticker for i in g['items']})
+        g['usd'] = g['unit'] == '$'
+        g['val_jpy'] = g['val'] * fx if g['usd'] else None
+        g['pnl_jpy'] = g['pnl'] * fx if g['usd'] else None
+        g['items'].sort(key=lambda i: -i['val'])
+        for i in g['items']:
+            i['weight'] = i['val'] / g['val'] * 100 if g['val'] else 0.0
+        out.append(g)
+    return out

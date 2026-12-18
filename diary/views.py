@@ -619,6 +619,7 @@ def contra(request):
         # 振り返りは 負けトレード／勝ちトレード の2つ（2026-09-29 ユーザー要望。コスト込み損益の符号で分ける）
         'reflect_panels': [('loss', st['reflect']['loss'], '負けトレード'), ('win', st['reflect']['win'], '勝ちトレード')],
         'open_rows': open_rows, 'stats': st,
+        'holdings': C.holdings_summary(open_rows),     # 保有のまとめ（2026-12-18）
         'moods': MOODS,   # 保有中のコメント追記フォーム用
         'exit_choices': Trade.EXIT, 'today': _date.today().isoformat(),
         'risk_budget': setting.capital * setting.risk_pct / 100,
@@ -844,6 +845,7 @@ def practice(request):
 
     be = C.breakeven(setting.default_stop_pct, setting.default_target_pct, setting.cost_pct)
     st = C.stats(setting, strategy='practice')
+    p_rows = C.open_rows(setting, strategy='practice')
     return render(request, 'diary/practice.html', {
         'setting': setting, 'be': be, 'stats': st,
         'target_choices': C_TARGET_CHOICES,   # 入力フォームの利確率（+5/+7/+10）
@@ -851,7 +853,8 @@ def practice(request):
                   'min_rate': round(be['with_cost']), 'early': st['total']['early']['n']},
         # 振り返りは 負けトレード／勝ちトレード の2つ（2026-09-29 ユーザー要望。コスト込み損益の符号で分ける）
         'reflect_panels': [('loss', st['reflect']['loss'], '負けトレード'), ('win', st['reflect']['win'], '勝ちトレード')],
-        'open_rows': C.open_rows(setting, strategy='practice'),
+        'open_rows': p_rows,
+        'holdings': C.holdings_summary(p_rows),        # 保有のまとめ（2026-12-18）
         'exit_choices': Trade.EXIT, 'today': _date.today().isoformat(),
         'risk_budget': setting.capital * setting.risk_pct / 100,
         'tags': TAGS, 'moods': MOODS,

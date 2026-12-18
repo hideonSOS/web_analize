@@ -688,3 +688,38 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
 .ct-part{ color:#cbd5e1; } .ct-part b{ color:#fff; } .ct-part b.up{ color:#4ade80; } .ct-part b.down{ color:#f87171; }
 .ct-exits{ display:flex; flex-wrap:wrap; gap:2px 14px; margin:4px 0 6px; }
 .ct-exits b.up{ color:#4ade80; } .ct-exits b.down{ color:#f87171; }
+
+/* ---- 保有のまとめ（2026-12-18 ユーザー要望「何株持っているかを総合的に分かりやすく」） ---- */
+.hd{ margin:4px 0 14px; }
+.hd-kpis{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+.hd-kpi{ background:#0f172a; border:1px solid #1f2937; border-radius:10px; padding:8px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.hd-kpi .k{ font-size:11px; color:#9ca3af; }
+.hd-kpi b{ font-size:22px; color:#fff; font-variant-numeric:tabular-nums; line-height:1.15; }
+.hd-kpi b small{ font-size:13px; color:#9ca3af; margin-left:2px; font-weight:400; }
+.hd-kpi .s{ font-size:12px; color:#9ca3af; }
+.hd-kpi.main{ border-color:#0e7490; background:rgba(34,211,238,.08); }
+.hd-kpi.main b{ font-size:30px; color:#67e8f9; }
+.hd-kpi.up b, .hd-kpi.up .s{ color:#4ade80; } .hd-kpi.down b, .hd-kpi.down .s{ color:#f87171; }
+.hd-list{ margin-top:8px; border:1px solid #1f2937; border-radius:10px; overflow:hidden; }
+.hd-row{ display:grid; grid-template-columns:minmax(120px,1.4fr) 70px 2fr 1.1fr 1.1fr 1.2fr; gap:6px 12px; align-items:center;
+  padding:8px 12px; border-bottom:1px solid #111827; font-size:13px; color:#cbd5e1; font-variant-numeric:tabular-nums; }
+.hd-row:last-child{ border-bottom:none; }
+.hd-name{ display:flex; flex-direction:column; min-width:0; }
+.hd-name b{ color:#facc15; font-size:15px; }
+.hd-name span{ font-size:11px; color:#9ca3af; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hd-shares{ text-align:right; } .hd-shares b{ font-size:22px; color:#fff; } .hd-shares small{ font-size:11px; color:#9ca3af; margin-left:2px; }
+.hd-px .k, .hd-val .k{ display:block; font-size:10px; color:#6b7280; }
+.hd-px .arr{ color:#6b7280; margin:0 4px; }
+.hd-pnl{ text-align:right; font-weight:700; } .hd-pnl small{ display:block; font-weight:400; font-size:11px; }
+.hd-pnl.up{ color:#4ade80; } .hd-pnl.down{ color:#f87171; }
+.hd-bar{ position:relative; height:16px; border-radius:4px; background:#1f2937; overflow:hidden; }
+.hd-bar span{ position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg, rgba(34,211,238,.35), rgba(34,211,238,.7)); }
+.hd-bar i{ position:absolute; right:6px; top:0; font-style:normal; font-size:10px; line-height:16px; color:#e5e7eb; }
+@media (max-width:600px){
+  .hd-kpis{ grid-template-columns:1fr 1fr; }
+  .hd-kpi.main b{ font-size:26px; } .hd-kpi b{ font-size:18px; }
+  .hd-row{ grid-template-columns:1fr auto auto; grid-template-areas:"name shares pnl" "px px val" "bar bar bar"; padding:8px 10px; gap:4px 10px; }
+  .hd-name{ grid-area:name; } .hd-shares{ grid-area:shares; } .hd-pnl{ grid-area:pnl; }
+  .hd-px{ grid-area:px; font-size:12px; } .hd-val{ grid-area:val; text-align:right; font-size:12px; } .hd-bar{ grid-area:bar; height:12px; }
+  .hd-bar i{ line-height:12px; }
+}

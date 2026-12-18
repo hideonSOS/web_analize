@@ -1,0 +1,30 @@
+{% load humanize %}
+{% comment %}
+  保有のまとめ（2026-12-18 ユーザー要望「何株持っているかを総合的に分かりやすく」。表示はおまかせ）。
+  上に合計（銘柄数・株数・投資額＝平均取得×株数・評価額・含み損益）、下に銘柄ごとの行（株数を大きく・
+  平均取得→現在・評価額・含み損益・構成比の帯）。評価額の大きい順。買い増しは平均取得単価で1行（○回）。
+  表示だけ（成績＝決済済みの集計には混ぜない）。短期トレードと練習で共用
+{% endcomment %}
+{% for g in holdings %}
+<div class="hd">
+  <div class="hd-kpis">
+    <div class="hd-kpi main"><span class="k">保有</span><b>{{ g.shares|intcomma }}<small>株</small></b><span class="s">{{ g.tickers }}銘柄</span></div>
+    <div class="hd-kpi"><span class="k">投資額（平均取得×株数）</span><b>{{ g.unit }}{{ g.cost|floatformat:2|intcomma }}</b></div>
+    <div class="hd-kpi"><span class="k">評価額</span><b>{{ g.unit }}{{ g.val|floatformat:2|intcomma }}</b>{% if g.val_jpy is not None %}<span class="s">¥{{ g.val_jpy|floatformat:0|intcomma }}</span>{% endif %}</div>
+    <div class="hd-kpi {% if g.pnl > 0 %}up{% elif g.pnl < 0 %}down{% endif %}"><span class="k">含み損益</span><b>{% if g.pnl > 0 %}+{% elif g.pnl < 0 %}−{% endif %}{{ g.unit }}{% if g.pnl < 0 %}{{ g.pnl|floatformat:2|slice:"1:"|intcomma }}{% else %}{{ g.pnl|floatformat:2|intcomma }}{% endif %}</b>
+      <span class="s">{% if g.pct > 0 %}+{% endif %}{{ g.pct|floatformat:1 }}%{% if g.pnl_jpy is not None %}（{% if g.pnl_jpy > 0 %}+{% endif %}¥{{ g.pnl_jpy|floatformat:0|intcomma }}）{% endif %}</span></div>
+  </div>
+  <div class="hd-list">
+    {% for i in g.items %}
+    <div class="hd-row">
+      <div class="hd-name"><b>{{ i.t.ticker }}</b><span>{{ i.t.stock_name|truncatechars:18 }}</span></div>
+      <div class="hd-shares"><b>{{ i.shares|intcomma }}</b><small>株</small></div>
+      <div class="hd-px"><span class="k">{% if i.buys_n > 1 %}平均取得（{{ i.buys_n }}回）{% else %}取得{% endif %}</span>{{ g.unit }}{{ i.avg|floatformat:2 }}<span class="arr">→</span>{{ g.unit }}{{ i.cur|floatformat:2 }}{% if i.stale %}<span class="k">（日足待ち）</span>{% endif %}</div>
+      <div class="hd-val"><span class="k">評価額</span>{{ g.unit }}{{ i.val|floatformat:2|intcomma }}</div>
+      <div class="hd-pnl {% if i.pnl > 0 %}up{% elif i.pnl < 0 %}down{% endif %}">{% if i.pnl > 0 %}+{% elif i.pnl < 0 %}−{% endif %}{{ g.unit }}{% if i.pnl < 0 %}{{ i.pnl|floatformat:2|slice:"1:" }}{% else %}{{ i.pnl|floatformat:2 }}{% endif %}<small>{% if i.pct > 0 %}+{% endif %}{{ i.pct|floatformat:1 }}%</small></div>
+      <div class="hd-bar" title="構成比 {{ i.weight|floatformat:1 }}%（評価額の割合）"><span style="width:{{ i.weight|floatformat:1 }}%"></span><i>{{ i.weight|floatformat:0 }}%</i></div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
