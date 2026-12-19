@@ -639,10 +639,11 @@ def candles(t: Trade, bars: list[dict]) -> dict | None:
 
     def y(p):
         return round((ymax - p) / (ymax - ymin) * CANDLE_H, 2)
-    span = max(TIME_LIMIT_DAYS, max((b['date'] - t.entry_date).days for b in rows) + 1)
-    # 保有期間が伸びても足を潰さない（2026-12-19 ユーザー要望）: 1日あたりの幅は期限20日分で固定し、
-    # 全体の幅 W を伸ばして横スクロールで戻る。初期表示は右端（最新）＝テンプレート/JS 側
-    step = CANDLE_W / TIME_LIMIT_DAYS
+    span = max(TIME_LIMIT_DAYS * 2, max((b['date'] - t.entry_date).days for b in rows) + 1)
+    # 保有期間が伸びても足を潰さない（2026-12-19 ユーザー要望）: 1日あたりの幅は固定し、
+    # 全体の幅 W を伸ばして横スクロールで戻る。初期表示は右端（最新）＝テンプレート/JS 側。
+    # 1画面は40日分（同日追加要望: 20日分だと足が太すぎる。TradingView等の見え方に寄せてスリムに）
+    step = CANDLE_W / (TIME_LIMIT_DAYS * 2)
     W = round(step * span, 2)
     w = round(step * 0.6, 2)
     out = []
@@ -716,7 +717,7 @@ def review_candles(t: Trade, bars: list[dict]) -> dict | None:
     pre = [b for b in ok if t.entry_date - timedelta(days=PRE_REVIEW_DAYS) <= b['date'] < t.entry_date]
     pre_days = ((t.entry_date - pre[0]['date']).days + 1) if pre else 0
     exit_d = (t.exit_date - t.entry_date).days
-    span = max(TIME_LIMIT_DAYS, exit_d + 1, max((b['date'] - t.entry_date).days for b in rows))
+    span = max(TIME_LIMIT_DAYS * 2, exit_d + 1, max((b['date'] - t.entry_date).days for b in rows))
     span = min(span, max(TIME_LIMIT_DAYS, exit_d + AFTER_EXIT_DAYS))
     rows = [b for b in rows if (b['date'] - t.entry_date).days <= span]
     prices = ([t.target_price, t.stop_price] + [b['high'] for b in pre + rows] + [b['low'] for b in pre + rows])
