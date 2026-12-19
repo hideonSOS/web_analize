@@ -640,7 +640,10 @@ def candles(t: Trade, bars: list[dict]) -> dict | None:
     def y(p):
         return round((ymax - p) / (ymax - ymin) * CANDLE_H, 2)
     span = max(TIME_LIMIT_DAYS, max((b['date'] - t.entry_date).days for b in rows) + 1)
-    step = CANDLE_W / span
+    # 保有期間が伸びても足を潰さない（2026-12-19 ユーザー要望）: 1日あたりの幅は期限20日分で固定し、
+    # 全体の幅 W を伸ばして横スクロールで戻る。初期表示は右端（最新）＝テンプレート/JS 側
+    step = CANDLE_W / TIME_LIMIT_DAYS
+    W = round(step * span, 2)
     w = round(step * 0.6, 2)
     out = []
     for b in rows:
@@ -662,21 +665,21 @@ def candles(t: Trade, bars: list[dict]) -> dict | None:
                               key=lambda l: l['price'])
         fib['below'] = sorted([l for l in fib['levels'] if l['price'] < allow_min],
                               key=lambda l: -l['price'])
-    return {'items': out, 'W': CANDLE_W, 'H': CANDLE_H, 'step': step, 'span': span,
+    return {'items': out, 'W': W, 'H': CANDLE_H, 'step': step, 'span': span, 'width_pct': round(W / CANDLE_W * 100, 2),
             'fib': fib,
-            'peak': _peak(t, out, y, CANDLE_W),
+            'peak': _peak(t, out, y, W),
             # 吹き出し用（2026-09-30）: 取得価格と最終価格（最新の終値）
             # 購入日の白い ▲（2026-09-30 ユーザー指示）: 取得日（最初の足）の安値の真下に置く
             'entry_box': {'price': t.entry_price, 'y': y(t.entry_price),
-                          'pos': round(out[0]['cx'] / CANDLE_W * 100, 2) if out else 0,
+                          'pos': round(out[0]['cx'] / W * 100, 2) if out else 0,
                           'mark_y': out[0]['lo'] if out else y(t.entry_price)},
             'last_box': ({'label': '最終価格', 'price': out[-1]['c'], 'y': y(out[-1]['c']),
-                          'pos': round(out[-1]['cx'] / CANDLE_W * 100, 2), 'date': out[-1]['date'],
+                          'pos': round(out[-1]['cx'] / W * 100, 2), 'date': out[-1]['date'],
                           'pct': (out[-1]['c'] / t.entry_price - 1) * 100} if out else None),
             'entry_y': y(t.entry_price), 'stop_y': y(t.stop_price), 'target_y': y(t.target_price),
             'be_y': be_y, 'half_x': round(TIME_WARN_DAYS * step, 2),
             'over': over, 'limit_x': round(TIME_LIMIT_DAYS * step, 2) if over else None,
-            'over_w': round(CANDLE_W - TIME_LIMIT_DAYS * step, 2) if over else None}
+            'over_w': round(W - TIME_LIMIT_DAYS * step, 2) if over else None}
 
 
 def _peak(t: Trade, items: list[dict], y, W: float) -> dict | None:

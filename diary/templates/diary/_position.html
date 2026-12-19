@@ -63,7 +63,9 @@
     フィボナッチの線を中心とした描画に」）。代わりに下のチャートの縦軸が5水準込みで取られる
   {% endcomment %}
   <span class="ct-cdl-k">日足</span>
-  <div class="ct-cdl">
+  {% comment %} 保有期間が伸びたら横スクロールで戻る（2026-12-19 ユーザー要望）。初期表示は右端＝最新（contra.js） {% endcomment %}
+  <div class="ct-cdl-scroll{% if r.candles and r.candles.width_pct > 100 %} has-over{% endif %}">
+  <div class="ct-cdl"{% if r.candles %} style="width:{{ r.candles.width_pct }}%"{% endif %}>
     {% if r.candles %}
     <svg viewBox="0 0 {{ r.candles.W }} {{ r.candles.H }}" preserveAspectRatio="none" aria-label="取得からの日足">
       <line x1="0" x2="{{ r.candles.W }}" y1="{{ r.candles.target_y }}" y2="{{ r.candles.target_y }}" class="ln-target" />
@@ -94,6 +96,7 @@
     <span class="cv-rule-lab entry" style="top:calc({{ r.candles.entry_y }} / {{ r.candles.H }} * 100%)">建値 {{ r.unit }}{{ r.t.entry_price|floatformat:2 }}</span>
     {% if r.candles.over %}<span class="cd-over-label" style="left:calc({{ r.candles.limit_x }} / {{ r.candles.W }} * 100%)">期限20日 → ここから超過</span>{% endif %}
     {% else %}<span class="ct-sub">日足待ち</span>{% endif %}
+  </div>
   </div>
   <span class="ct-cdl-v"></span>
   <span class="ct-time-k {{ r.time.state }}">期限 <b>{{ r.days }}日</b></span>

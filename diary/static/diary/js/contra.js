@@ -253,7 +253,7 @@
 // 勝ち／負けのタブや折りたたみで隠れている間は幅が 0 で、読み込み時にスクロールしても効かない
 // （2026-09-30 ユーザー指摘: 初期値は右に振った状態に）。見えるようになった（幅 0 → 正）時点で右端へ。
 // ユーザーが左へ戻した後は、窓の幅が変わっても勝手に戻さない
-document.querySelectorAll('.rv-scroll.has-pre').forEach((el) => {
+document.querySelectorAll('.rv-scroll.has-pre, .ct-cdl-scroll.has-over').forEach((el) => {
   let shown = false;
   const toRight = () => {
     if (el.clientWidth > 0 && !shown) { el.scrollLeft = el.scrollWidth; shown = true; }

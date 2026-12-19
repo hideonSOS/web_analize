@@ -550,6 +550,11 @@ a.ct-sell-link{ display:inline-block; text-decoration:none; margin:8px 0 2px; }
 
 /* 振り返りチャートの購入前の足（2026-09-30）: 横スクロール。取得日〜売却後が今までどおり枠いっぱい、左に購入前 */
 .rv-scroll{ overflow-x:auto; overflow-y:hidden; padding-bottom:22px; margin-bottom:-4px; scrollbar-color:#334155 transparent; }
+/* 保有中チャートの横スクロール（2026-12-19 ユーザー要望）: 期間が伸びても足を潰さず、バーで戻る。初期は右端＝最新 */
+.ct-cdl-scroll{ overflow-x:auto; overflow-y:hidden; padding-bottom:22px; margin-bottom:-4px; scrollbar-color:#334155 transparent; min-width:0; }
+.ct-cdl-scroll .ct-cdl{ margin-bottom:0; min-width:100%; }
+.ct-cdl-scroll::-webkit-scrollbar{ height:8px; }
+.ct-cdl-scroll::-webkit-scrollbar-thumb{ background:#334155; border-radius:4px; }
 .rv-scroll .rv-plot{ margin-bottom:0; min-width:100%; }
 .rv-scroll::-webkit-scrollbar{ height:8px; }
 .rv-scroll::-webkit-scrollbar-thumb{ background:#334155; border-radius:4px; }
